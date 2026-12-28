@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from shero_backend.models.ticket import Ticket
 
 def create_ticket(db: Session, **values) -> Ticket:
-    from shero_backend.services.conversation_summary import summarize_conversation
+    from shero_backend.services.conversation_service import summarize_conversation
     values["summary"] = summarize_conversation(db, values.get("conversation_id"), values.get("customer_id"))
     ticket = Ticket(**values)
     db.add(ticket)

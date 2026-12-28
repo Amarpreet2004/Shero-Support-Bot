@@ -1,5 +1,6 @@
 """Load the project's seed CSV files into the database."""
 import csv
+import re
 import sys
 from datetime import date, datetime
 from decimal import Decimal
@@ -8,7 +9,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
-from shero_backend.config.ids import valid_id
 from shero_backend.config.settings import (
     DATABASE_PATH, USERS_CSV_PATH, ORDERS_CSV_PATH, CONVERSATIONS_CSV_PATH,
     MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH,
@@ -18,7 +18,7 @@ from shero_backend.models.order import Order
 from shero_backend.models.ticket import Ticket
 from shero_backend.models.user import User, UserSession
 from shero_backend.repositories.database import init_db, make_engine
-from shero_backend.services.conversation_summary import summarize_conversation
+from shero_backend.services.conversation_service import summarize_conversation
 
 
 def import_table(model, path, db_path, id_field="id", prepare=None, dates=()):
@@ -65,7 +65,7 @@ def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH):
         row["email"] = row["email"].strip().lower()
         row["role"] = row["role"].strip().lower()
         active = (row["is_active"] or "").strip().lower()
-        if not valid_id(row["id"], "usr") or row["role"] not in {"customer", "reviewer", "admin"} or active not in {"true", "false"}:
+        if not re.fullmatch(r"usr_[0-9a-f]{32}", row["id"]) or row["role"] not in {"customer", "reviewer", "admin"} or active not in {"true", "false"}:
             raise ValueError("Invalid user ID, role, or active status")
         if not row.get("password") or not row.get("name") or not row["email"]:
             raise ValueError("Missing user name, email, or password")
@@ -76,7 +76,7 @@ def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH):
 
 def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH):
     def prepare(row, db):
-        if row.get("customer_id") and not valid_id(row["customer_id"], "usr"):
+        if row.get("customer_id") and not re.fullmatch(r"usr_[0-9a-f]{32}", row["customer_id"]):
             raise ValueError("Invalid customer ID")
         for field in ("order_date", "dispatched_date", "estimated_delivery_date", "delivered_date"):
             if row.get(field): date.fromisoformat(row[field])

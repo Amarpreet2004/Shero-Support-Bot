@@ -69,7 +69,6 @@ def answer_faq(query: str, *, llm=None, **kwargs):
     ])
 
     try:
-        # 2. Prompt -> model -> text; invoke with the question and context.
         model = llm if llm is not None else _get_llm()
         if model is None:
             raise ValueError("No model configured")
