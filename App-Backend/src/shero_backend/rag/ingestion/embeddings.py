@@ -1,11 +1,12 @@
-import os
-from pathlib import Path
-from dotenv import load_dotenv
 from google import genai
 
-load_dotenv(Path(__file__).resolve().parents[4] / ".env")
+from shero_backend.config.env_loader import get_google_api_key
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+client = genai.Client(
+    api_key=get_google_api_key()
+)
+
 
 def generate_embeddings(chunks):
     embeddings = []
@@ -15,6 +16,7 @@ def generate_embeddings(chunks):
             model="gemini-embedding-001",
             contents=chunk["text"]
         )
+
         embeddings.append(result.embeddings[0].values)
 
     return embeddings
