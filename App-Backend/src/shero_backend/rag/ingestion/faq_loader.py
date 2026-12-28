@@ -1,7 +1,6 @@
 import pandas as pd
 from pathlib import Path
-
-from shero_backend.config.paths import FAQ_CSV_PATH
+from shero_backend.config.settings import FAQ_CSV_PATH
 
 
 def load_faq(file_path=FAQ_CSV_PATH):

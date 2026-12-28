@@ -1,24 +1,7 @@
-"""Shared Gemini LLM client and text helper utilities."""
-
-import os
-
-from langchain_google_genai import ChatGoogleGenerativeAI
+"""LLM text helper utilities."""
 
 from shero_backend.agents.prompts import REDACTION_PROMPT, REPLY_PROMPT
-
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
-
-
-def get_llm():
-    api_key = (
-        os.getenv("GOOGLE_API_KEY", "").strip()
-        or os.getenv("GEMINI_API_KEY", "").strip()
-        or os.getenv("SUPPORT_LLM_API_KEY", "").strip()
-    )
-    if not api_key:
-        raise ValueError("Missing Google API key for Gemini.")
-    model = os.getenv("SUPPORT_LLM_MODEL", "").strip() or DEFAULT_MODEL
-    return ChatGoogleGenerativeAI(model=model, google_api_key=api_key)
+from shero_backend.config.genai import get_llm
 
 
 def extract_text(ai_msg):

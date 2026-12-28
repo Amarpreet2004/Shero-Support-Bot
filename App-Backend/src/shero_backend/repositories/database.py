@@ -3,7 +3,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import sessionmaker
 
-from shero_backend.config.paths import DATABASE_PATH
+from shero_backend.config.settings import DATABASE_PATH
 
 from shero_backend.models.base import Base
 
