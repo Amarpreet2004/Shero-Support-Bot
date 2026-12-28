@@ -12,7 +12,10 @@ def hybrid_search(query, top_k=TOP_K):
             "message": "What would you like to know?"
         }
 
-    semantic_matches = semantic_search(query, top_k)
+    try:
+        semantic_matches = semantic_search(query, top_k)
+    except Exception:
+        semantic_matches = []
 
     if semantic_matches:
         return {
@@ -21,7 +24,10 @@ def hybrid_search(query, top_k=TOP_K):
             "matches": semantic_matches
         }
 
-    keyword_matches = keyword_search(query, top_k)
+    try:
+        keyword_matches = keyword_search(query, top_k)
+    except Exception:
+        keyword_matches = []
 
     if keyword_matches:
         return {
