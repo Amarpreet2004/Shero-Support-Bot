@@ -1,8 +1,10 @@
 import chromadb
 
-from shero_backend.config.paths import DATA_DIR
+from pathlib import Path
 
-CHROMA_DIR = DATA_DIR / "chroma"
+BACKEND_DIR = Path(__file__).resolve().parents[4]
+
+CHROMA_DIR = BACKEND_DIR / "data" / "chroma"
 
 COLLECTION_NAME = "shero-faq-gemini"
 
