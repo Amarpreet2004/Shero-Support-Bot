@@ -4,11 +4,12 @@ from collections import defaultdict
 from shero_backend.config.settings import INDEX_DIR, COLLECTION_NAME
 
 
-def upsert_chunks(chunks, embeddings):
+def upsert_chunks(chunks, embeddings, index_dir=INDEX_DIR):
+    """Store a candidate's FAQ chunks in its own Chroma directory."""
     if len(chunks) != len(embeddings):
         raise ValueError("Chunks and embeddings count must match")
 
-    client = chromadb.PersistentClient(path=str(INDEX_DIR))
+    client = chromadb.PersistentClient(path=str(index_dir))
     collection = client.get_or_create_collection(
         name=COLLECTION_NAME,
         embedding_function=None,
