@@ -5,8 +5,12 @@ from google import genai
 
 load_dotenv(Path(__file__).resolve().parents[4] / ".env")
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+api_key = os.getenv("GOOGLE_API_KEY")
 
+if not api_key:
+    raise ValueError("GOOGLE_API_KEY is missing.")
+
+client = genai.Client(api_key=api_key)
 def generate_embeddings(chunks):
     embeddings = []
 
