@@ -4,15 +4,21 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from shero_backend.config.settings import (
-    INDEX_DIR, COLLECTION_NAME, KEYWORD_THRESHOLD
+    COLLECTION_NAME, KEYWORD_THRESHOLD
 )
+from shero_backend.rag.ingestion.index_store import active_index_dir
 
 
 def keyword_search(query, top_k=5):
+    """Search keywords in the activated FAQ index."""
     if not query or not query.strip():
         return []
 
-    client = chromadb.PersistentClient(path=str(INDEX_DIR))
+    index_dir = active_index_dir()
+    if index_dir is None:
+        return []
+
+    client = chromadb.PersistentClient(path=str(index_dir))
     collection = client.get_collection(name=COLLECTION_NAME)
 
     records = collection.get(include=["documents", "metadatas"])

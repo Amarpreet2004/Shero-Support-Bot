@@ -1,8 +1,8 @@
 """Validate and save confirmed support tickets using the repository schema."""
-from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
+from shero_backend.config.ids import new_ticket_id
 from shero_backend.repositories import conversations, tickets as ticket_repo
 from shero_backend.repositories.database import SessionLocal
 from shero_backend.services.conversation_service import _validate_customer
@@ -39,7 +39,7 @@ def create_ticket(
 ) -> dict:
     """Create a queued Ticket row linked to an existing customer and conversation."""
     ticket_data = prepare_ticket(draft)
-    ticket_id = ticket_id or f"tkt_{uuid4().hex}"
+    ticket_id = ticket_id or new_ticket_id()
 
     def _save(session: Session) -> dict:
         _validate_customer(session, customer_id)

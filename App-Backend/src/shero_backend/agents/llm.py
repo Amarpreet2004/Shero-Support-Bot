@@ -1,9 +1,7 @@
 """LLM text helper utilities."""
 
-from langchain_google_genai import ChatGoogleGenerativeAI
-
 from shero_backend.agents.prompts import REDACTION_PROMPT, REPLY_PROMPT
-from shero_backend.config.settings import GOOGLE_API_KEY, SUPPORT_LLM_MODEL
+from shero_backend.config.genai import get_llm
 
 
 def extract_text(ai_msg):
@@ -19,7 +17,7 @@ def extract_text(ai_msg):
 def redact_message(message):
     """Redact customer text before adding it to graph state."""
     try:
-        ai_msg = ChatGoogleGenerativeAI(model=SUPPORT_LLM_MODEL, google_api_key=GOOGLE_API_KEY).invoke(
+        ai_msg = get_llm().invoke(
             [
                 {"role": "system", "content": REDACTION_PROMPT},
                 {"role": "user", "content": message},
@@ -37,7 +35,7 @@ def redact_message(message):
 def format_with_llm(context, messages, fallback=None):
     """Phrase a reply from retrieved tool context using the LLM, falling back to fallback or context."""
     try:
-        ai_msg = ChatGoogleGenerativeAI(model=SUPPORT_LLM_MODEL, google_api_key=GOOGLE_API_KEY).invoke(
+        ai_msg = get_llm().invoke(
             [
                 {"role": "system", "content": REPLY_PROMPT},
                 *messages[-4:],

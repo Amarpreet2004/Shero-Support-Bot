@@ -6,8 +6,8 @@ from shero_backend.repositories import conversations
 
 def _validate_customer(db: Session, customer_id: str) -> User:
     user = db.get(User, customer_id)
-    if not user or not user.is_active or user.role != "customer":
-        raise PermissionError("Active customer required")
+    if not user or not user.is_active or user.role not in {"user", "customer"}:
+        raise PermissionError("Active user required")
     return user
 
 
@@ -34,16 +34,3 @@ def get_messages(db: Session, customer_id: str, conversation_id: str):
     if conversation is None:
         raise LookupError("Conversation not found")
     return conversations.list_messages(db, conversation_id)
-
-
-def summarize_conversation(db: Session, conversation_id: str, customer_id: str) -> str:
-    """Create a summary for a conversation belonging to the customer."""
-    if not conversation_id or not conversations.get_conversation(db, conversation_id, customer_id):
-        raise ValueError("Conversation not found for this customer")
-    messages = conversations.list_messages(db, conversation_id)
-    if not messages:
-        raise ValueError("Cannot create a ticket for an empty conversation")
-    return " | ".join(
-        f"{message.sender.capitalize()}: {' '.join(message.content.split())}"
-        for message in messages
-    )

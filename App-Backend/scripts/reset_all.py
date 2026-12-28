@@ -1,29 +1,11 @@
-"""Remove the local SQLite database so it can be initialized from scratch."""
+"""Compatibility entry point for the data/scripts database reset."""
 
-import sys
 from pathlib import Path
+from runpy import run_path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from shero_backend.config.settings import DATABASE_PATH
-
-
-def main():
-    # SQLite may leave these sidecars after an unclean shutdown. Do not run while
-    # another process has the database open.
-    
-    paths = [DATABASE_PATH, *(Path(f"{DATABASE_PATH}{suffix}") for suffix in ("-wal", "-shm", "-journal"))]
-    removed = False
-    for path in paths:
-        try:
-            path.unlink()
-        except FileNotFoundError:
-            continue
-        print(f"Removed {path}")
-        removed = True
-    if not removed:
-        print(f"Database does not exist: {DATABASE_PATH}")
-    print("Database reset complete. Initialize the schema before using the app.")
+_canonical = run_path(str(Path(__file__).resolve().parents[1] / "data" / "scripts" / "reset_all.py"))
+reset_all = _canonical["reset_all"]
 
 
 if __name__ == "__main__":
-    main()
+    reset_all()
