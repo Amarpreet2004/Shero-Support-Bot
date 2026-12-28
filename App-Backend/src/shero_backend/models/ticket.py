@@ -1,13 +1,13 @@
 from datetime import UTC, datetime
+from uuid import uuid4
 from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 # from shero_backend.repositories.database import Base
-from shero_backend.config.ids import new_ticket_id
 from shero_backend.models.base import Base
 
 class Ticket(Base):
     __tablename__ = "tickets"
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_ticket_id)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: f"tkt_{uuid4().hex}")
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"))
     order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.order_id"))
