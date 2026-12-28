@@ -4,8 +4,9 @@ import sys
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
+from contextlib import nullcontext
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 from shero_backend.config.ids import valid_id
@@ -21,7 +22,7 @@ from shero_backend.repositories.database import init_db, make_engine
 from shero_backend.services.conversation_summary import summarize_conversation
 
 
-def import_table(model, path, db_path, id_field="id", prepare=None, dates=()):
+def import_table(model, path, db_path, id_field="id", prepare=None, dates=(), session=None):
     """Insert new CSV rows; existing IDs are left unchanged."""
     with Path(path).open(newline="", encoding="utf-8-sig") as file:
         reader = csv.DictReader(file)
@@ -32,10 +33,12 @@ def import_table(model, path, db_path, id_field="id", prepare=None, dates=()):
     if not rows or not all(ids) or len(ids) != len(set(ids)):
         raise ValueError(f"Missing or duplicate {id_field} in {path}")
 
-    engine = make_engine(db_path)
+    engine = make_engine(db_path) if session is None else None
     try:
-        init_db(engine)
-        with Session(engine) as db, db.begin():
+        if engine is not None:
+            init_db(engine)
+        with Session(engine) if engine is not None else nullcontext(session) as db:
+          with db.begin() if engine is not None else nullcontext():
             count = 0
             for row in rows:
                 if None in row or any(value is None for value in row.values()):
@@ -55,10 +58,11 @@ def import_table(model, path, db_path, id_field="id", prepare=None, dates=()):
                 count += 1
             return count
     finally:
-        engine.dispose()
+        if engine is not None:
+            engine.dispose()
 
 
-def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH):
+def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH, session=None):
     hasher = PasswordHasher()
     def prepare(row, db):
         row["id"] = row["id"].strip()
@@ -71,10 +75,10 @@ def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH):
             raise ValueError("Missing user name, email, or password")
         row["password_hash"] = hasher.hash(row.pop("password"))
         row["is_active"] = active == "true"
-    return import_table(User, input_path, db_path, prepare=prepare)
+    return import_table(User, input_path, db_path, prepare=prepare, session=session)
 
 
-def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH):
+def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH, session=None):
     def prepare(row, db):
         if row.get("customer_id") and not valid_id(row["customer_id"], "usr"):
             raise ValueError("Invalid customer ID")
@@ -89,18 +93,18 @@ def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH):
                 any(value >= Decimal("10000000000") or value.normalize().as_tuple().exponent < -2
                     for value in (row["unit_price"], row["order_total"]))):
             raise ValueError("Invalid order quantity, price, or total")
-    return import_table(Order, input_path, db_path, id_field="order_id", prepare=prepare)
+    return import_table(Order, input_path, db_path, id_field="order_id", prepare=prepare, session=session)
 
 
-def import_conversations(input_path=CONVERSATIONS_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(Conversation, input_path, db_path, dates=("created_at",))
+def import_conversations(input_path=CONVERSATIONS_CSV_PATH, db_path=DATABASE_PATH, session=None):
+    return import_table(Conversation, input_path, db_path, dates=("created_at",), session=session)
 
 
-def import_messages(input_path=MESSAGES_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(Message, input_path, db_path, dates=("created_at",))
+def import_messages(input_path=MESSAGES_CSV_PATH, db_path=DATABASE_PATH, session=None):
+    return import_table(Message, input_path, db_path, dates=("created_at",), session=session)
 
 
-def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH):
+def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH, session=None):
     def prepare(row, db):
         conversation = db.get(Conversation, row["conversation_id"])
         if not conversation or conversation.customer_id != row["customer_id"]:
@@ -114,8 +118,26 @@ def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH):
             if not reviewer or reviewer.role not in {"reviewer", "admin"}:
                 raise ValueError("Ticket assignee must be a reviewer or admin")
         row["summary"] = summarize_conversation(db, conversation.id, row["customer_id"])
-    return import_table(Ticket, input_path, db_path, prepare=prepare, dates=("reply_published_at",))
+    return import_table(Ticket, input_path, db_path, prepare=prepare, dates=("reply_published_at",), session=session)
 
 
-def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"))
+def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PATH, session=None):
+    return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"), session=session)
+
+def ingest_all(db_path=DATABASE_PATH):
+    engine = make_engine(db_path)
+    try:
+        init_db(engine)
+        with Session(engine) as db, db.begin():
+            return {name: function(db_path=db_path, session=db) for name, function in (
+                ("Users", import_users), ("Orders", import_orders),
+                ("Conversations", import_conversations), ("Messages", import_messages),
+                ("Tickets", import_tickets), ("User sessions", import_user_sessions),
+            )}
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    for name, count in ingest_all().items():
+        print(f"{name}: {count}")
