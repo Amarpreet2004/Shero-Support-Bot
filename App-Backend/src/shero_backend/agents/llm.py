@@ -12,6 +12,7 @@ DEFAULT_MODEL = "gemini-3.5-flash-lite"
 def get_llm():
     api_key = (
         os.getenv("GOOGLE_API_KEY", "").strip()
+        or os.getenv("GEMINI_API_KEY", "").strip()
         or os.getenv("SUPPORT_LLM_API_KEY", "").strip()
     )
     if not api_key:
