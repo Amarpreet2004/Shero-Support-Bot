@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
-from shero_backend.config.database import init_db
+from shero_backend.repositories.database import init_db
 from shero_backend.services.orders import get_all_orders, get_order
 
 
