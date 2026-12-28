@@ -2,7 +2,6 @@
 
 from shero_backend.repositories.database import SessionLocal
 from shero_backend.services.order_service import get_customer_order
-from shero_backend.services.orders import get_order
 
 
 def lookup_order(
@@ -15,9 +14,11 @@ def lookup_order(
     if not order_id:
         return {"found": False, "message": "What's your order ID?"}
 
-    if customer_id is not None:
-        with session_factory() as session:
-            order = get_customer_order(session, customer_id, order_id)
+    if not customer_id or not customer_id.strip():
+        return {"found": False, "message": "Please sign in to check your order."}
+
+    with session_factory() as session:
+        order = get_customer_order(session, customer_id, order_id)
         if order is None:
             return {"found": False, "message": "I couldn't find that order. Please check the ID."}
         return {
@@ -27,15 +28,3 @@ def lookup_order(
             "product": order.product_name,
             "estimated_delivery_date": order.estimated_delivery_date,
         }
-
-    row = get_order(order_id)
-    if row is None:
-        return {"found": False, "message": "I couldn't find that order. Please check the ID."}
-
-    return {
-        "found": True,
-        "order_id": row["order_id"],
-        "status": row["order_status"],
-        "product": row["product_name"],
-        "estimated_delivery_date": row["estimated_delivery_date"],
-    }
