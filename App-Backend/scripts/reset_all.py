@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from shero_backend.config.paths import DATABASE_PATH
+from shero_backend.config.settings import DATABASE_PATH
 
 
 def main():

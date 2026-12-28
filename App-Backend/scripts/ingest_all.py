@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 from shero_backend.config.ids import valid_id
-from shero_backend.config.paths import (
+from shero_backend.config.settings import (
     DATABASE_PATH, USERS_CSV_PATH, ORDERS_CSV_PATH, CONVERSATIONS_CSV_PATH,
     MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH,
 )
