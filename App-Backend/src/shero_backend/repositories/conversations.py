@@ -1,29 +1,25 @@
-"""Database access for conversations and messages."""
-from sqlalchemy import select
+from sqlalchemy import literal_column, select
+from sqlalchemy.orm import Session
 from shero_backend.models.conversation import Conversation, Message
 
-
-def create_conversation(db, customer_id, title):
+def create_conversation(db: Session, customer_id: str, title: str | None = None) -> Conversation:
     conversation = Conversation(customer_id=customer_id, title=title)
     db.add(conversation)
     db.flush()
     return conversation
 
-
-def get_conversation(db, conversation_id, customer_id):
+def get_conversation(db: Session, conversation_id: str, customer_id: str) -> Conversation | None:
     return db.scalar(select(Conversation).where(Conversation.id == conversation_id, Conversation.customer_id == customer_id))
 
+def list_conversations(db: Session, customer_id: str) -> list[Conversation]:
+    return list(db.scalars(select(Conversation).where(Conversation.customer_id == customer_id).order_by(Conversation.id)))
 
-def list_conversations(db, customer_id):
-    return list(db.scalars(select(Conversation).where(Conversation.customer_id == customer_id).order_by(Conversation.created_at.desc())))
-
-
-def list_messages(db, conversation_id):
-    return list(db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at, Message.id)))
-
-
-def add_message(db, conversation_id, sender, content, **kwargs):
-    message = Message(conversation_id=conversation_id, sender=sender, content=content, **kwargs)
+def add_message(db: Session, conversation_id: str, sender: str, content: str, **metadata) -> Message:
+    message = Message(conversation_id=conversation_id, sender=sender, content=content, **metadata)
     db.add(message)
     db.flush()
     return message
+
+def list_messages(db: Session, conversation_id: str) -> list[Message]:
+    tie_breaker = literal_column("messages.rowid") if db.get_bind().dialect.name == "sqlite" else Message.id
+    return list(db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at, tie_breaker)))
