@@ -48,6 +48,8 @@ def init_db(db_engine=engine):
             for table in reversed(outdated):
                 table.drop(connection)
             Base.metadata.create_all(connection)
+            # Existing databases also need the unique login-name index.
+            connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_name ON users (name)")
             connection.commit()
         except Exception:
             connection.rollback()

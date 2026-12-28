@@ -3,6 +3,8 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
+from shero_backend.api.routes.admin import router as admin_router
+from shero_backend.api.routes.auth import router as auth_router
 
 from shero_backend.repositories.database import init_db
 from shero_backend.services.orders import get_all_orders, get_order
@@ -15,6 +17,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.include_router(auth_router)
+app.include_router(admin_router)
 
 
 @app.get("/health")

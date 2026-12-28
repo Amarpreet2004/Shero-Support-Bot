@@ -8,7 +8,7 @@ from shero_backend.models.base import Base
 class User(Base):
     __tablename__ = "users"
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_user_id)
-    name: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str] = mapped_column(String(100), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255),nullable=False)
     role: Mapped[str] = mapped_column(String(20), default="customer")
@@ -23,3 +23,8 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC).replace(tzinfo=None))
+
+class BlacklistedToken(Base):
+    __tablename__ = "blacklisted_tokens"
+    token: Mapped[str] = mapped_column(String(2048), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
