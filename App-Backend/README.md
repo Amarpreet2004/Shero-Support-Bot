@@ -49,7 +49,7 @@ it when logout succeeds. The server stores only its SHA-256 hash in
 The five demo accounts in `data/knowledge_base/users.csv` retain their existing
 IDs: `user1`, `user2`, `user3` have role `user`, and `reviewer1`, `reviewer2`
 have role `reviewer`. Their demo passwords equal their user names. Load the
-SQLite demo database with `python App-Backend/data/scripts/ingest_all.py`.
+SQLite demo database with `python App-Backend/scripts/ingest_all.py`.
 
 ## Chat and conversations
 
@@ -118,13 +118,13 @@ background task.
 From the repository root, use the transactional ingestion script:
 
 ```powershell
-python App-Backend/data/scripts/ingest_all.py
+python App-Backend/scripts/ingest_all.py
 ```
 
 To delete that database, stop all processes using it and run:
 
 ```powershell
-python App-Backend/data/scripts/reset_all.py
+python App-Backend/scripts/reset_all.py
 ```
 
 These scripts target `App-Backend/data/shero_support.db`. The current API uses
