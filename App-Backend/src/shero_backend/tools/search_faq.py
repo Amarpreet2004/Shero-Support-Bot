@@ -3,12 +3,13 @@
 import chromadb
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-from shero_backend.config.settings import DATA_DIR, GOOGLE_API_KEY
-
-CHROMA_DIR = DATA_DIR / "chroma"
-COLLECTION_NAME = "shero-faq-gemini"
-EMBEDDING_MODEL = "models/gemini-embedding-001"
-MIN_SIMILARITY = 0.40
+from shero_backend.config.settings import (
+    CHROMA_DIR,
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    GOOGLE_API_KEY,
+    SEMANTIC_THRESHOLD as MIN_SIMILARITY,
+)
 
 
 def search_faq(query: str, top_k: int = 5) -> dict:
