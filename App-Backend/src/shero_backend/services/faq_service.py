@@ -8,7 +8,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from shero_backend.config.paths import BACKEND_DIR, INDEX_DIR
+from shero_backend.config.paths import ENV_PATH, INDEX_DIR
 from shero_backend.rag.ingestion.embeddings import embed_texts
 from shero_backend.rag.retrieval.hybrid_retriever import hybrid_search
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
@@ -48,7 +48,7 @@ def retrieve_faq(query: str, *, root=INDEX_DIR, top_k: int = 3, embedder=embed_t
 
 def _get_llm():
     """Create the Gemini model only when a configured API key is available."""
-    load_dotenv(BACKEND_DIR.parent / ".env")
+    load_dotenv(ENV_PATH)
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not api_key:
         return None

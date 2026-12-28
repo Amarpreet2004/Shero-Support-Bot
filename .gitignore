@@ -26,6 +26,7 @@ env/
 *.sqlite
 *.sqlite3
 App-Backend/data/chroma/
+App-Backend/data/faq_index/
 App-Backend/storage/*.db
 App-Backend/storage/*.log
 App-Frontend/storage/*.log

@@ -15,6 +15,7 @@ def chunk_faq(df):
         for chunk in splitter.split_text(text):
             chunks.append({
                 "text": chunk,
+                "faq_id": str(row["faq_id"]),
                 "question": row["question"],
                 "answer": row["answer"]
             })

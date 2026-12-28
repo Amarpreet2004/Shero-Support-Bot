@@ -1,20 +1,19 @@
 import os
-from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
+from shero_backend.config.paths import ENV_PATH
 
-load_dotenv(Path(__file__).resolve().parents[4] / ".env")
+load_dotenv(ENV_PATH)
 
-client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+def embed_texts(texts, task_type="RETRIEVAL_DOCUMENT"):
+    from google.genai import types
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        raise ValueError("GEMINI_API_KEY or GOOGLE_API_KEY is required")
+    client = genai.Client(api_key=key)
+    result = client.models.embed_content(model="gemini-embedding-001", contents=texts,
+        config=types.EmbedContentConfig(task_type=task_type))
+    return [embedding.values for embedding in result.embeddings]
 
 def generate_embeddings(chunks):
-    embeddings = []
-
-    for chunk in chunks:
-        result = client.models.embed_content(
-            model="gemini-embedding-001",
-            contents=chunk["text"]
-        )
-        embeddings.append(result.embeddings[0].values)
-
-    return embeddings
+    return embed_texts([chunk["text"] for chunk in chunks])

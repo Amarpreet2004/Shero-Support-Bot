@@ -3,9 +3,10 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+from shero_backend.config.paths import LEGACY_ORDERS_DATABASE_PATH
 
 
-DATABASE_PATH = Path(__file__).resolve().parents[3] / "data" / "orders.db"
+DATABASE_PATH = LEGACY_ORDERS_DATABASE_PATH
 
 
 def get_connection(db_path: Path = DATABASE_PATH) -> sqlite3.Connection:
