@@ -24,7 +24,13 @@ env/
 *.db-wal
 *.db-shm
 *.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 *.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
 App-Backend/data/chroma/
 App-Backend/data/faq_index/
 App-Backend/storage/*.db
@@ -43,3 +49,7 @@ htmlcov/
 *.log
 tmp/
 temp/
+
+# Local test server
+graph_test_api.py
+App-Backend/src/shero_backend/agents/graph.py
