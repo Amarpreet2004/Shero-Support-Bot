@@ -1,14 +1,16 @@
-from pathlib import Path
-
 import streamlit as st
 
 from shero_frontend.api_client import get_current_user, refresh_access_token
-from shero_frontend.auth_cookie import clear_refresh_cookie, load_refresh_cookie, save_refresh_cookie
+from shero_frontend.auth_cookie import (
+    clear_refresh_cookie,
+    load_refresh_cookie,
+    save_refresh_cookie,
+)
 from shero_frontend.components.sidebar import render_sidebar
 from shero_frontend.config import PORTAL_LABELS
+from shero_frontend.views.chat_view import render_chat_view
 from shero_frontend.views.login_view import render_login_view
-
-LOGO_PATH = Path(__file__).resolve().parents[2] / "assets" / "logo.svg"
+from shero_frontend.views.tickets_view import render_tickets_view
 
 
 def _init_session_state() -> None:
@@ -17,8 +19,9 @@ def _init_session_state() -> None:
         "access_token": "",
         "refresh_token": "",
         "user": {},
-        "active_view": "login",
+        "active_view": "chat",
         "active_conversation_id": "",
+        "selected_ticket_id": "",
         "last_correlation_id": "",
     }
     for key, value in defaults.items():
@@ -68,32 +71,44 @@ def _restore_session_from_cookie(expected_portal: str) -> bool:
     st.session_state["access_token"] = access_token
     st.session_state["refresh_token"] = new_refresh
     st.session_state["user"] = user_data
-    st.session_state["active_view"] = expected_portal
+    default_view = expected_portal
+    if expected_portal == "customer":
+        default_view = "chat"
+    st.session_state["active_view"] = default_view
     save_refresh_cookie(refresh_token=new_refresh, portal=expected_portal)
     return True
 
 
-def _flush_pending_cookie() -> None:
+def _flush_pending_cookie() -> bool:
     if st.session_state.pop("_pending_clear_cookie", False):
         clear_refresh_cookie()
-        return
+        return True
     pending = st.session_state.pop("_pending_refresh_cookie", None)
     if pending is None:
-        return
+        return False
     refresh_token, portal = pending
     save_refresh_cookie(refresh_token=refresh_token, portal=portal)
+    return False
 
 
 def _render_portal_page(portal: str) -> None:
     _init_session_state()
-    _flush_pending_cookie()
+    cleared_cookie = _flush_pending_cookie()
     access_token = str(st.session_state.get("access_token", ""))
     active_portal = str(st.session_state.get("portal", ""))
-    if not access_token or active_portal != portal:
-        if not _restore_session_from_cookie(expected_portal=portal):
-            render_login_view(portal=portal)
-            return
+    if (not access_token or active_portal != portal) and (
+        cleared_cookie or not _restore_session_from_cookie(expected_portal=portal)
+    ):
+        render_login_view(portal=portal)
+        return
     render_sidebar()
+    if portal == "customer":
+        active_view = str(st.session_state.get("active_view", "chat"))
+        if active_view == "tickets":
+            render_tickets_view()
+        else:
+            render_chat_view()
+        return
     _render_dashboard_placeholder(portal=portal)
 
 
@@ -111,7 +126,6 @@ def reviewer_page() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Shero Support Bot", layout="wide")
-    st.logo(str(LOGO_PATH), size="large")
     _init_session_state()
 
     pages = [

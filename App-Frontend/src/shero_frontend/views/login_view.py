@@ -15,7 +15,10 @@ def _save_auth_session(
     st.session_state["access_token"] = access_token
     st.session_state["refresh_token"] = refresh_token
     st.session_state["user"] = user
-    st.session_state["active_view"] = portal
+    default_view = portal
+    if portal == "customer":
+        default_view = "chat"
+    st.session_state["active_view"] = default_view
 
 
 @st.fragment

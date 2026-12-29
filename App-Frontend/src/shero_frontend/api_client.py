@@ -236,6 +236,23 @@ def get_conversation_messages(
     )
 
 
+def delete_conversation(
+    access_token: str,
+    conversation_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(conversation_id, safe="")
+    return _request(
+        "DELETE",
+        f"/conversations/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
 def send_chat_message(
     access_token: str,
     message: str,
@@ -261,5 +278,58 @@ def send_chat_message(
         timeout=timeout,
         headers=_build_bearer_headers(access_token),
         json_payload={"message": message},
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def create_ticket(
+    access_token: str,
+    conversation_id: str,
+    order_id: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"conversation_id": conversation_id}
+    if order_id and order_id.strip():
+        payload["order_id"] = order_id.strip().upper()
+    return _request(
+        "POST",
+        "/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        json_payload=payload,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def list_customer_tickets(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    return _request(
+        "GET",
+        "/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def get_customer_ticket(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "GET",
+        f"/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
         connection_error_message=f"Cannot reach backend at {base_url}",
     )
