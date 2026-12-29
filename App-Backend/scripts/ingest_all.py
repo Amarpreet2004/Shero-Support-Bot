@@ -1,4 +1,4 @@
-"""Load the project's seed CSV files into the database."""
+"""Load the project's synthetic CSV data and initialize the FAQ Chroma index."""
 import csv
 import sys
 from datetime import date, datetime
@@ -13,7 +13,7 @@ from shero_backend.config.ids import valid_id
 
 from shero_backend.config.settings import (
     DATABASE_PATH, USERS_CSV_PATH, ORDERS_CSV_PATH, CONVERSATIONS_CSV_PATH,
-    MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH,
+    MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH, FAQ_CSV_PATH, CHROMA_DIR,
 )
 
 from shero_backend.models.conversation import Conversation, Message
@@ -21,6 +21,7 @@ from shero_backend.models.order import Order
 from shero_backend.models.ticket import Ticket
 from shero_backend.models.user import User, UserSession
 from shero_backend.repositories.database import init_db, make_engine
+from shero_backend.rag.ingestion.faq_pipeline import ingest_faq
 from shero_backend.services.conversation_summary import summarize_conversation
 
 
@@ -129,17 +130,22 @@ def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PAT
     """Import the demo session rows; live sessions are created by login."""
     return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"), session=session)
 
-def ingest_all(db_path=DATABASE_PATH):
-    """Load all demo data in one transaction and initialize auth tables."""
+def ingest_all(db_path=DATABASE_PATH, chroma_dir=CHROMA_DIR):
+    """Load missing synthetic rows and index FAQs only when Chroma is empty."""
     engine = make_engine(db_path)
     try:
         init_db(engine)
         with Session(engine) as db, db.begin():
-            return {name: function(db_path=db_path, session=db) for name, function in (
+            tables = {name: function(db_path=db_path, session=db) for name, function in (
                 ("Users", import_users), ("Orders", import_orders),
                 ("Conversations", import_conversations), ("Messages", import_messages),
                 ("Tickets", import_tickets), ("User sessions", import_user_sessions),
             )}
+        with Path(FAQ_CSV_PATH).open(encoding="utf-8-sig") as faq_file:
+            faq_result = ingest_faq(
+                faq_file.read(), skip_if_indexed=True, index_dir=chroma_dir
+            )
+        return {**tables, "FAQ index": faq_result}
     finally:
         engine.dispose()
 

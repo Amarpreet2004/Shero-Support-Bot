@@ -8,9 +8,10 @@ dist/
 build/
 
 # Virtual environments & uv
-.venv/
-venv/
-env/
+.venv*/
+venv*/
+env*/
+__pypackages__/
 
 # Environment variables & secrets
 .env
