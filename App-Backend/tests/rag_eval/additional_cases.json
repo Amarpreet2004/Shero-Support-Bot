@@ -1,0 +1,42 @@
+[
+  {
+    "query": "What determines the shipping fee I see at checkout?",
+    "relevant": ["FAQ-003"]
+  },
+  {
+    "query": "Could my package arrive on a Sunday?",
+    "relevant": ["FAQ-008"]
+  },
+  {
+    "query": "Should I save the box and accessories if I might return an item?",
+    "relevant": ["FAQ-016"]
+  },
+  {
+    "query": "The parcel contained a different product from the one I ordered. What details should I send support?",
+    "relevant": ["FAQ-020"]
+  },
+  {
+    "query": "Can the shipping fee be included when a refund is reviewed?",
+    "relevant": ["FAQ-025"]
+  },
+  {
+    "query": "Where can I see which payment options I can use before paying?",
+    "relevant": ["FAQ-031"]
+  },
+  {
+    "query": "I already placed my order. Can I switch the way I pay for it?",
+    "relevant": ["FAQ-034"]
+  },
+  {
+    "query": "How can I find out if a product is in stock before I order?",
+    "relevant": ["FAQ-043"]
+  },
+  {
+    "query": "Where on the site can I find the technical details of a product?",
+    "relevant": ["FAQ-045"]
+  },
+  {
+    "query": "I have more information to share about an existing support ticket. What should I do?",
+    "relevant": ["FAQ-049"]
+  }
+]

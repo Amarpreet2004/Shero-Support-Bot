@@ -44,4 +44,4 @@ Corpus: 50 FAQs. Queries: 26.
 
 ## Scope
 
-Hand-labeled development queries measure lexical ranking only. The backend has no integrated RAG endpoint in this version. Answer correctness, faithfulness, citations and semantic retrieval remain untested. Single-label precision@k is capped at 1/k. No abstention threshold is evaluated.
+Hand-labeled development queries measure lexical ranking only. See live_report.md for project retrieval and answer evaluation. Single-label precision@k is capped at 1/k. No abstention threshold is evaluated.

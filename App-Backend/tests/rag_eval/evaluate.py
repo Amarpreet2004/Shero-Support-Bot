@@ -110,8 +110,8 @@ def render_report(result):
                      f"{', '.join(row['ranked']) or 'None'} | {rank} |")
     lines += ["", "## Scope", "",
               "Hand-labeled development queries measure lexical ranking only. "
-              "The backend has no integrated RAG endpoint in this version. "
-              "Answer correctness, faithfulness, citations and semantic retrieval remain untested. "
+              "This baseline does not measure the project semantic retriever or generated answers. "
+              "See live_report.md for the live evaluation. "
               "Single-label precision@k is capped at 1/k. No abstention threshold is evaluated.", ""]
     return "\n".join(lines)
 
