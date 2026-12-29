@@ -11,7 +11,7 @@ from shero_backend.agents.prompts import FAQ_MISS_FALLBACK, FAQ_MISS_PROMPT
 from shero_backend.agents.supervisor import supervisor_node
 from shero_backend.repositories.database import SessionLocal
 from shero_backend.tools.create_ticket import create_ticket, prepare_ticket
-from shero_backend.tools.order_lookup import lookup_order
+from shero_backend.tools.order_lookup import list_orders, lookup_order
 from shero_backend.tools.search_faq import search_faq
 from shero_backend.tools.ticket_review import save_review
 
@@ -96,6 +96,16 @@ def lookup_order_node(state):
     }
 
 
+def list_orders_node(state):
+    result = list_orders(
+        customer_id=state.get("customer_id"),
+        session_factory=_chat_session_factory,
+    )
+    if result["found"] and _allowed_orders is not None:
+        result["orders"] = [order for order in result["orders"] if order["order_id"] in _allowed_orders]
+    return {"tool_result": result}
+
+
 def format_result(state):
 
     result = state["tool_result"]
@@ -116,6 +126,23 @@ def format_result(state):
             reply = f"{reply} Would you like human support?"
         
         return {"reply": reply, "failures": failures}
+
+    if state["route"] == "list_orders":
+        orders = result["orders"]
+        if not orders:
+            return {"reply": "You have no orders.", "failures": 0}
+        labels = {
+            "order_id": "Order number",
+            "product_name": "Product name",
+            "order_status": "Status",
+            "order_date": "Ordered date",
+        }
+        reply = "\n\n".join(
+            "\n".join(f"{label}: {order[key] if order[key] is not None else 'unavailable'}"
+                      for key, label in labels.items())
+            for order in orders
+        )
+        return {"reply": reply, "failures": 0}
 
     if state["route"] == "search_faq":
         
@@ -199,6 +226,7 @@ def build_chat_graph(checkpointer, start_review, allowed_orders=None, session_fa
     graph.add_node("supervisor", supervisor_node)
     graph.add_node("search_faq", search_faq_node)
     graph.add_node("lookup_order", lookup_order_node)
+    graph.add_node("list_orders", list_orders_node)
     graph.add_node("format_result", format_result)
     graph.add_node("draft_ticket", draft_ticket)
     graph.add_node("confirm_ticket", confirm_ticket)
@@ -220,10 +248,11 @@ def build_chat_graph(checkpointer, start_review, allowed_orders=None, session_fa
             "reply": "finish",
             "search_faq": "search_faq",
             "lookup_order": "lookup_order",
+            "list_orders": "list_orders",
             "create_ticket": "draft_ticket",
         },
     )
-    for node in ("search_faq", "lookup_order"):
+    for node in ("search_faq", "lookup_order", "list_orders"):
         graph.add_edge(node, "format_result")
     for node in ("format_result", "draft_ticket", "confirm_ticket"):
         graph.add_edge(node, "finish")

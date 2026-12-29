@@ -24,6 +24,7 @@ def tool_schema(name, description, required, optional=()):
 TOOLS = [
     tool_schema("search_faq", "Search approved store FAQs.", ["query"]),
     tool_schema("lookup_order", "Check a specific order by its ID.", ["order_id"]),
+    tool_schema("list_orders", "List order numbers, product names, statuses and ordered dates for the signed-in customer.", []),
     tool_schema(
         "create_ticket",
         "Prepare a ticket draft when the customer wants human support.",
