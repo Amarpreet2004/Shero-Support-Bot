@@ -1,41 +1,37 @@
 id,conversation_id,sender,content,intent,source_type,source_reference,created_at
-msg_97bd4815f8994613b4e88ad1dd532a87,con_cd2edb1e90194eef92b56f33d3bd87e0,customer,I need help with order ORD-0001: Delivery question.,escalation,,,2026-01-01T09:00:00
-msg_a175632a31404f0cb8874c4875dbfefa,con_cd2edb1e90194eef92b56f33d3bd87e0,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_21fda3c7e3d64200ae37808b6f916b57,con_b5741aa3e20748c9b967ea049fa573b0,customer,I need help with order ORD-0004: Replacement request.,escalation,,,2026-01-01T09:00:00
-msg_ceb7f24edc5d45c8a8d665fc97f2e2b4,con_b5741aa3e20748c9b967ea049fa573b0,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_15d920d764324a30a5b0727857dd708b,con_2007283fece34de78d5c814c78aff09a,customer,I need help with order ORD-0007: Refund request.,escalation,,,2026-01-01T09:00:00
-msg_52eadc03d2694b359a40ff2bd9f374ce,con_2007283fece34de78d5c814c78aff09a,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_a2b919b79002429c883f5649ead2cd1c,con_21186fbd28654095a2e4f24be1d74da6,customer,I need help with order ORD-0010: Damaged item.,escalation,,,2026-01-01T09:00:00
-msg_cfc3ff5b9e274b6f93600c7a8f9925eb,con_21186fbd28654095a2e4f24be1d74da6,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_42a238992ecc4c80bfa054088121891e,con_0061bafac1c14cc1b59b773251ba85f6,customer,I need help with order ORD-0013: Delivery question.,escalation,,,2026-01-01T09:00:00
-msg_e76c85e7e73e408a995fb9ddfb6aeb04,con_0061bafac1c14cc1b59b773251ba85f6,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_a66e418307994f5981d3816668469cb7,con_eea2263d1a5b4066bf2cdbb8f9f8aefb,customer,I need help with order ORD-0016: Replacement request.,escalation,,,2026-01-01T09:00:00
-msg_2d2af4aa33d346fd838ecfb8ef27cf15,con_eea2263d1a5b4066bf2cdbb8f9f8aefb,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_8a63b547594f443e9a2d5d53b4d00ee0,con_c3ae9a47ca854967ae00749a77e80d93,customer,I need help with order ORD-0019: Refund request.,escalation,,,2026-01-01T09:00:00
-msg_206f56564b1c4750bef3687f94bd7c5c,con_c3ae9a47ca854967ae00749a77e80d93,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_a4907175f97e451cb0caee8756388b9f,con_cebc3e42c92843b39a8261de5ae0d178,customer,I need help with order ORD-0022: Damaged item.,escalation,,,2026-01-01T09:00:00
-msg_066dc122c6de4f09b437323d462899a4,con_cebc3e42c92843b39a8261de5ae0d178,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_c895dc65a64646ada9a352316c8c8e1a,con_44ce9c15664e49699a6b774f6e10447b,customer,I need help with order ORD-0025: Delivery question.,escalation,,,2026-01-01T09:00:00
-msg_0796ce0fd2f44c8495fb28080ff9b872,con_44ce9c15664e49699a6b774f6e10447b,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_8388216ba3e243ffb5d8fb3e3e68fb9a,con_b831a3b74d91412d81c282fec5eaf30f,customer,I need help with order ORD-0028: Replacement request.,escalation,,,2026-01-01T09:00:00
-msg_8ee338553e0b404582eaa75c7e6a15d1,con_b831a3b74d91412d81c282fec5eaf30f,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_509b1c0fc0124d56904d42e545c87215,con_bfa5bee50954413b8507c34de8f8251d,customer,I need help with order ORD-0031: Refund request.,escalation,,,2026-01-01T09:00:00
-msg_12b7f649a94f4855a58462f3e99f65b4,con_bfa5bee50954413b8507c34de8f8251d,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_685cf8ac2cd64d80b05e523e2f8002bf,con_a94983f4b120447d947ecccd6e35993c,customer,I need help with order ORD-0034: Damaged item.,escalation,,,2026-01-01T09:00:00
-msg_56e273b306f14314b55c283ee21552ff,con_a94983f4b120447d947ecccd6e35993c,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_7ef18dd5de224519834261c07c88c2bb,con_b8f70de23e38433b8cb5a06d479ddd77,customer,I need help with order ORD-0037: Delivery question.,escalation,,,2026-01-01T09:00:00
-msg_e89caec1fb5844f5b917303550284e2a,con_b8f70de23e38433b8cb5a06d479ddd77,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_60323dd1de4e4c2585e122b35f8fac72,con_b8342ccf8ba044c6880569bd496944a9,customer,I need help with order ORD-0040: Replacement request.,escalation,,,2026-01-01T09:00:00
-msg_07c3cb454002484e826552f0a3dd378e,con_b8342ccf8ba044c6880569bd496944a9,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_ab2345b256d6436f9e16f0f39e84ff82,con_37d3f43d17e64b32b1da450ca9234564,customer,I need help with order ORD-0043: Refund request.,escalation,,,2026-01-01T09:00:00
-msg_252cf3ffc6574543843f918f1f508225,con_37d3f43d17e64b32b1da450ca9234564,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_10c7d00f8c644570a4f00310dfb0d7f6,con_6a3b83f60be749998194fd259932faa2,customer,I need help with order ORD-0046: Damaged item.,escalation,,,2026-01-01T09:00:00
-msg_2b51d4bf03454b18939e4675a808718f,con_6a3b83f60be749998194fd259932faa2,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_e9b46e14d35e40c4b67563b951be933f,con_e2c2957fbdfb424bb7715d323bab64d1,customer,I need help with order ORD-0049: Delivery question.,escalation,,,2026-01-01T09:00:00
-msg_0cc5098fc4984dd284626bd433cb09ae,con_e2c2957fbdfb424bb7715d323bab64d1,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_d05a2f02a7014a5b87908f87344a168b,con_e3449f9f21f941ecaec579250639bec9,customer,I need help with order ORD-0052: Replacement request.,escalation,,,2026-01-01T09:00:00
-msg_c7a4597c9477403585d8ab9e46d30231,con_e3449f9f21f941ecaec579250639bec9,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_4b1bade1e7204691a198a998e831f8e5,con_e01c12b42f9c43219fc4315354554721,customer,I need help with order ORD-0055: Refund request.,escalation,,,2026-01-01T09:00:00
-msg_16695a53343c4ef69ac5f74046075f3c,con_e01c12b42f9c43219fc4315354554721,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
-msg_889e31b36a7848ce8f5e12c5d08fc487,con_11a432fdcb1448a88e645ceb978cef94,customer,I need help with order ORD-0058: Damaged item.,escalation,,,2026-01-01T09:00:00
-msg_4890155a23dc4b089f2d9efed459a5ef,con_11a432fdcb1448a88e645ceb978cef94,assistant,I can help create a support ticket for a reviewer.,escalation,,,2026-01-01T09:01:00
+msg_110c38329a6f5aaca0eec60156e0e568,con_cd2edb1e90194eef92b56f33d3bd87e0,customer,How long does standard delivery take?,,,,2026-01-06T09:00:00
+msg_0a9dbd7c201a5c95b83bf58c53f827d6,con_cd2edb1e90194eef92b56f33d3bd87e0,assistant,Standard delivery usually takes 3 to 5 business days after dispatch.,,faq,"[""FAQ-001""]",2026-01-06T09:01:00
+msg_2d53fe341c9e57caa1a3f1b04ebaf4f7,con_cd2edb1e90194eef92b56f33d3bd87e0,customer,What if my order ORD-0001 arrives late?,,,,2026-01-06T09:02:00
+msg_1a7c9294f5685acf914afd7635f874cc,con_cd2edb1e90194eef92b56f33d3bd87e0,assistant,"Check your tracking first. If the estimated delivery date has passed, contact support so the team can look into it.",,faq,"[""FAQ-007""]",2026-01-06T09:03:00
+msg_17b0310604ff51b1859701138fd40eda,con_21186fbd28654095a2e4f24be1d74da6,customer,Can I return a damaged product? My lunch box from order ORD-0010 arrived damaged.,,,,2026-01-28T08:30:00
+msg_94a7c7a3ac525cc1a493c1a6cc38b290,con_21186fbd28654095a2e4f24be1d74da6,assistant,I am sorry your lunch box arrived damaged. Please report it to support within 7 days of delivery so a reviewer can assess it.,,faq,"[""FAQ-015""]",2026-01-28T08:31:00
+msg_81966e7cbbc850d9b915016f7b5af901,con_21186fbd28654095a2e4f24be1d74da6,customer,Can I ask for a replacement instead?,,,,2026-01-28T08:32:00
+msg_2c8a2fc6144d5d988d59b77ec24f32cb,con_21186fbd28654095a2e4f24be1d74da6,assistant,"Yes, you can request one. A reviewer will assess whether the issue qualifies for a replacement.",,faq,"[""FAQ-042""]",2026-01-28T08:33:00
+msg_6a876d8f5e1c505fb6b9f154460318aa,con_2007283fece34de78d5c814c78aff09a,customer,How long does a refund take? I am asking about my cancelled order ORD-0007.,,,,2026-01-20T10:00:00
+msg_4dcb66da0d8a5641a10efc35b36c99c4,con_2007283fece34de78d5c814c78aff09a,assistant,"After a refund is approved and processed, it generally takes 5 to 7 business days.",,faq,"[""FAQ-021""]",2026-01-20T10:01:00
+msg_6a06a561c56a51d38e0e8708df66a0fb,con_2007283fece34de78d5c814c78aff09a,customer,Does asking here automatically approve my refund?,,,,2026-01-20T10:02:00
+msg_0a54603ad2d55e9ca8678dc3ea8075de,con_2007283fece34de78d5c814c78aff09a,assistant,No. A human reviewer must assess the request and approve the refund first.,,faq,"[""FAQ-023""]",2026-01-20T10:03:00
+msg_c964e50a6905597d93feb34c45461312,con_65372d5259295b76b5360989ac644b5d,customer,"What is the return window? I ordered a tote bag, ORD-0002.",,,,2026-01-12T09:15:00
+msg_0980d49cc8175689925637d1515dac6b,con_65372d5259295b76b5360989ac644b5d,assistant,Eligible items can be requested for return within 7 days of delivery.,,faq,"[""FAQ-011""]",2026-01-12T09:16:00
+msg_c2b962f9b048539bb49d386033519462,con_65372d5259295b76b5360989ac644b5d,customer,What condition should it be in?,,,,2026-01-12T09:17:00
+msg_9f95e511e57059f3baa3ede64d7746cd,con_65372d5259295b76b5360989ac644b5d,assistant,"Please keep the item unused, with its original packaging and any applicable accessories.",,faq,"[""FAQ-013""]",2026-01-12T09:18:00
+msg_63df908561725105a17b0d4cbe8f378c,con_9e586f7c10ec57a5b18dd59d57413c12,customer,How can I track my parcel? My order number is ORD-0005.,,,,2026-01-14T11:10:00
+msg_3f4586646153592b864946265181bb67,con_9e586f7c10ec57a5b18dd59d57413c12,assistant,You can use your order number to check the current order status.,,faq,"[""FAQ-006""]",2026-01-14T11:11:00
+msg_5ca6beaca93a586f8badbca67e12f779,con_9e586f7c10ec57a5b18dd59d57413c12,customer,Will I get an update when it ships?,,,,2026-01-14T11:12:00
+msg_ab979a3b5a72588ea9cffff3ffa7b3e9,con_9e586f7c10ec57a5b18dd59d57413c12,assistant,"Yes, a dispatch update is sent when the order ships.",,faq,"[""FAQ-010""]",2026-01-14T11:13:00
+msg_5a31a9d2becf5f83a61f8b3d6dab02d3,con_dde084c651b55b64b7d8395ded53461b,customer,Can I cancel before dispatch? I want to cancel ORD-0008.,,,,2026-01-18T07:40:00
+msg_131a35731d485fce97fffe69b868c2eb,con_dde084c651b55b64b7d8395ded53461b,assistant,You can contact support before dispatch to request a cancellation.,,faq,"[""FAQ-027""]",2026-01-18T07:41:00
+msg_a9dd8510498a5acaaf55bff35159dcf9,con_dde084c651b55b64b7d8395ded53461b,customer,Is the cancellation guaranteed once I ask?,,,,2026-01-18T07:42:00
+msg_18d6468d27345ad4a7df224be3338c39,con_dde084c651b55b64b7d8395ded53461b,assistant,Not yet. Cancellation is confirmed only after support reviews the order status.,,faq,"[""FAQ-029""]",2026-01-18T07:43:00
+msg_4b4f68fde05e5e72ab3c543a6b5d6250,con_54d81e7852715adcbfd6b0cdbaa09141,customer,What if a product is defective? One lamp in order ORD-0006 is not working.,,,,2026-01-20T12:00:00
+msg_e41b0a34d0ae534aa8fb8808e05d1f37,con_54d81e7852715adcbfd6b0cdbaa09141,assistant,Please contact support within 7 days of delivery with your order details and a description of the issue.,,faq,"[""FAQ-041""]",2026-01-20T12:01:00
+msg_775b8de1e708582693c3a4f42acd5039,con_54d81e7852715adcbfd6b0cdbaa09141,customer,Can I return only one item from an order?,,,,2026-01-20T12:02:00
+msg_a808a0a06f755e89b52d8ea2e0ba5bfe,con_54d81e7852715adcbfd6b0cdbaa09141,assistant,Contact support to check whether that particular item is eligible for return.,,faq,"[""FAQ-018""]",2026-01-20T12:03:00
+msg_5300bdc3691b5bf78fead4ac70de0784,con_5101cd4145a7521bac61a70814abfc7b,customer,How long does express delivery take?,,,,2026-01-22T08:45:00
+msg_a7b17fd68df55a48ae6e7be39c3ccd74,con_5101cd4145a7521bac61a70814abfc7b,assistant,"Where express delivery is available, it takes 1 to 2 business days after dispatch.",,faq,"[""FAQ-002""]",2026-01-22T08:46:00
+msg_915853bf9d8f5b41b34981e78d5adf21,con_5101cd4145a7521bac61a70814abfc7b,customer,Can I choose an exact delivery time?,,,,2026-01-22T08:47:00
+msg_a79c788ee8285e54817864d9d76dad08,con_5101cd4145a7521bac61a70814abfc7b,assistant,A specific delivery time cannot be guaranteed.,,faq,"[""FAQ-009""]",2026-01-22T08:48:00
+msg_f74c5ceba63f55e0b18f65ebdb3c240f,con_0a8556ec05c8547c9b3f3e1a65218919,customer,Where will my refund be sent for cancelled order ORD-0003?,,,,2026-01-24T10:25:00
+msg_62e517e278115c7f8135cd4004f8f096,con_0a8556ec05c8547c9b3f3e1a65218919,assistant,Approved refunds are normally sent to the original payment method.,,faq,"[""FAQ-022""]",2026-01-24T10:26:00
+msg_fad4b731a5645e2bb130ed965141dd54,con_0a8556ec05c8547c9b3f3e1a65218919,customer,How can I track a refund request?,,,,2026-01-24T10:27:00
+msg_a7d3ec7e580c586485aa7e1837562003,con_0a8556ec05c8547c9b3f3e1a65218919,assistant,You can use your ticket number to check the review status and any published reply.,,faq,"[""FAQ-024""]",2026-01-24T10:28:00
