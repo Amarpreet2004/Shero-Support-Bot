@@ -1,41 +1,61 @@
-# Shero Support Bot — Frontend Web UI
+# Streamlit frontend
 
-Streamlit frontend for **Shero Support Bot**, an e-commerce AI customer support chatbot. For component layout and API details, see [ARCHITECTURE.md](./ARCHITECTURE.md).
+This is the existing Streamlit interface. It uses the repository's root Python environment and sends HTTP requests to `API_URL` (default `http://127.0.0.1:8000`). It does not have its own database.
 
-## Overview
+## Current backend compatibility
 
-`shero_frontend` is a **Streamlit** chat interface that communicates with the **FastAPI backend** over HTTP and NDJSON streaming:
+**This frontend is not currently compatible with the Shero support backend.** Its claims-oriented API client uses endpoints such as `/threads`, `/knowledge/query`, `/claims`, `/reviews` and `/evaluation`. The current backend instead exposes `/chat`, `/conversations`, `/tickets`, reviewer endpoints and bearer-token authentication. The `/health` check may work, but a green health indicator does not mean chat or other workflows will work. Connecting them requires frontend changes; these instructions do not make those changes.
 
-- **Customer Support Chat**: Multi-turn Q&A for FAQs, orders, and conversations with non-blocking background execution, streaming thinking steps, and inline citation tooltips linked to source cards.
-- **Evaluation Scorecard**: Inspect retrieval and answer quality metrics, trigger corpus re-ingestion, and run evaluations.
-- **Backend-Synced Thread Persistence**: Saved chat threads and message histories are persisted by the backend via the `/threads` API (no separate frontend database).
-- **Toast Error Notifications**: API and connection errors are surfaced as red toast notifications in the UI.
+## Setup
 
-## Prerequisites
+From the repository root, install Python 3.11 or later and create an environment. These commands install `httpx` and `scikit-learn` explicitly because the project uses them without listing them as direct runtime dependencies.
 
-- Python `3.11+` and [`uv`](https://docs.astral.sh/uv/) (managed from the [root project](../pyproject.toml))
-- The FastAPI backend running on `http://127.0.0.1:8000` (override via `API_URL` in the root `.env`)
+### Windows PowerShell
 
-## Quick Start (from repo root)
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e . httpx scikit-learn
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+~~~
 
-```powershell
-# 1. Install dependencies (if not already done)
-uv sync
+### Bash (Linux/macOS)
 
-# 2. Start the Streamlit UI
-uv run streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
-```
+~~~bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e . httpx scikit-learn
+[ -f .env ] || cp .env.example .env
+~~~
 
-Open `http://127.0.0.1:8124` in your browser.
+Set `API_URL` in the root `.env` if the backend is not at `http://127.0.0.1:8000`. The frontend also reads `TOP_K`, default `5`. Backend configuration and startup are in the [project README](../README.md).
 
-## Using the UI
+## Run
 
-- **Sidebar Controls**: Click **New Chat** to start a fresh conversation, switch or delete saved threads under **Recents**, open **Evaluation**, and monitor live backend status.
-- **Chat**: Ask questions about FAQs, orders, or conversations with expandable source citations.
+Start the backend as described in the [project README](../README.md#3-start-the-backend). In a second terminal at the repository root:
 
-## Development & Tests (from repo root)
+### Windows PowerShell
 
-```powershell
-uv run pytest App-Frontend/tests
-uv run ruff check App-Frontend/src App-Frontend/tests
-```
+~~~powershell
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
+~~~
+
+### Bash (Linux/macOS)
+
+~~~bash
+source .venv/bin/activate
+python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
+~~~
+
+Open `http://localhost:8124` and press Ctrl+C to stop Streamlit. The compatibility limitation above still applies.
+
+## Tests
+
+In either activated shell, install pytest with `python -m pip install pytest`, then run:
+
+~~~bash
+python -m pytest App-Frontend/tests
+~~~
+
+The existing [architecture document](ARCHITECTURE.md) describes the older claims-oriented frontend, not a working integration with the current backend.

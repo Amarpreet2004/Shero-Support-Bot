@@ -2,7 +2,7 @@
 
 import hmac
 import os
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Annotated
 
 from argon2.exceptions import VerificationError
@@ -70,7 +70,7 @@ def admin_login(request: LoginRequest, db: Annotated[Session, Depends(get_db)]) 
         if admin.name != name or not password_matches:
             db.execute(update(UserSession).where(
                 UserSession.user_id == admin.id, UserSession.revoked_at.is_(None),
-            ).values(revoked_at=datetime.now(UTC).replace(tzinfo=None)))
+            ).values(revoked_at=datetime.now(timezone.utc).replace(tzinfo=None)))
             admin.name = name
             admin.password_hash = hasher.hash(password)
     db.commit()

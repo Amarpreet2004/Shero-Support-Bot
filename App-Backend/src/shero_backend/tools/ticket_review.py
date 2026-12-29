@@ -1,6 +1,6 @@
 """Store human review decisions and expose public ticket status via the repository schema."""
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -72,7 +72,7 @@ def save_review(
         if record is None:
             raise ValueError("Ticket not found.")
         if record.status == "queued":
-            now = datetime.now(UTC).replace(tzinfo=None)
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
             ticket_repo.update_ticket(
                 session,
                 record,
