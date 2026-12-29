@@ -1,7 +1,7 @@
 """Authentication API routes."""
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from secrets import token_hex
 from typing import Annotated
 
@@ -106,7 +106,7 @@ def _current_account(credentials, db: Session, roles: set[str]) -> AuthContext:
         raise unauthorized()
     session = db.get(UserSession, claims["sid"])
     user = db.get(User, claims["sub"])
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     if (session is None or user is None or not user.is_active
             or user.role not in roles or claims["role"] != user.role
             or session.user_id != user.id or session.revoked_at is not None
@@ -152,7 +152,7 @@ def _login(request: LoginRequest, db: Session, roles: set[str]) -> dict:
         raise unauthorized() from None
     if hasher.check_needs_rehash(user.password_hash):
         user.password_hash = hasher.hash(request.password)
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     session = create_session(db, user.id, token_hex(32), (now + REFRESH_LIFETIME).replace(tzinfo=None))
     refresh_token = create_token(user, session.id, "refresh", now)
     session.token_hash = token_hash(refresh_token)
@@ -173,7 +173,7 @@ def _refresh(request: RefreshRequest, db: Session, roles: set[str]) -> dict:
         claims = verify_token(request.refresh_token, "refresh")
     except InvalidToken:
         raise unauthorized() from None
-    now = datetime.now(UTC)
+    now = datetime.now(timezone.utc)
     session = get_active_session(db, token_hash(request.refresh_token), now.replace(tzinfo=None))
     if session is None or session.id != claims["sid"] or session.user_id != claims["sub"]:
         raise unauthorized()
@@ -198,9 +198,9 @@ def _logout(auth: AuthContext, db: Session) -> dict:
     """Blacklist an access token and revoke its refresh session."""
     db.add(BlacklistedToken(
         token=auth.token,
-        expires_at=datetime.fromtimestamp(auth.claims["exp"], UTC).replace(tzinfo=None),
+        expires_at=datetime.fromtimestamp(auth.claims["exp"], timezone.utc).replace(tzinfo=None),
     ))
-    revoke_session(db, auth.session, datetime.now(UTC).replace(tzinfo=None))
+    revoke_session(db, auth.session, datetime.now(timezone.utc).replace(tzinfo=None))
     db.commit()
     return {"message": "Logged out", "refresh_token": None}
 
