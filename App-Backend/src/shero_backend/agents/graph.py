@@ -13,7 +13,7 @@ from shero_backend.repositories.database import SessionLocal
 from shero_backend.tools.create_ticket import create_ticket, prepare_ticket
 from shero_backend.tools.order_lookup import list_orders, lookup_order
 from shero_backend.tools.search_faq import search_faq
-from shero_backend.tools.ticket_review import save_review
+from shero_backend.tools.ticket_review import get_ticket, save_review
 
 CONFIRM = {"yes", "confirm"}
 CANCEL = {"no", "cancel"}
@@ -45,7 +45,10 @@ def ticket_answer(message):
     return answer if answer in CONFIRM | CANCEL else None
 
 def review_node(state, session_factory=SessionLocal):
-    decision = interrupt({"ticket_id": state["ticket_id"], "status": "queued"})
+    ticket = get_ticket(state["ticket_id"], session_factory=session_factory)
+    if ticket is None:
+        raise ValueError("Ticket not found.")
+    decision = interrupt({"ticket_id": state["ticket_id"], "status": ticket["status"]})
     return {
         "result": save_review(
             state["ticket_id"],
@@ -139,7 +142,7 @@ def format_result(state):
         }
         reply = "\n\n".join(
             "\n".join(f"{label}: {order[key] if order[key] is not None else 'unavailable'}"
-                      for key, label in labels.items())
+                    for key, label in labels.items())
             for order in orders
         )
         return {"reply": reply, "failures": 0}

@@ -2,7 +2,7 @@
 
 This repository contains a FastAPI customer-support backend and the Streamlit frontend in `App-Frontend`. The backend supports authentication, FAQ chat, conversations, tickets and reviewer/admin workflows. See the [backend README](App-Backend/README.md) for API details.
 
-> **Frontend compatibility:** The current Streamlit frontend targets a different claims-and-threads API. It can start and check backend health, but chat, threads, assessment, reviews and evaluation do not work with this backend without frontend changes. See the [frontend README](App-Frontend/README.md).
+> **Frontend status:** The customer portal supports login, chat and ticket tracking. Admin and reviewer login pages exist, but their dashboards are placeholders; open `/admin` or `/reviewer` directly. See the [frontend README](App-Frontend/README.md).
 
 ## Prerequisites
 
@@ -10,14 +10,12 @@ Python 3.11 or later and pip are required. Run commands from the repository root
 
 ## 1. Install and configure
 
-The commands install `httpx` and `scikit-learn` explicitly because the project uses them but does not list them as direct runtime dependencies.
-
 ### Windows PowerShell
 
 ~~~powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e . httpx scikit-learn
+python -m pip install -e .
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~
 
@@ -26,7 +24,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ~~~bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e . httpx scikit-learn
+python -m pip install -e .
 [ -f .env ] || cp .env.example .env
 ~~~
 
@@ -36,6 +34,7 @@ Edit the root `.env`:
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: set your admin credentials.
 - `GOOGLE_API_KEY`: set a valid key for FAQ embeddings and semantic retrieval.
 - `SUPPORT_LLM_MODEL`: optional model setting.
+- `COOKIE_SECRET_KEY`: set a stable secret to enable encrypted refresh-cookie persistence in the frontend.
 - `API_URL`: optional Streamlit backend URL; defaults to `http://127.0.0.1:8000`.
 
 The copy commands preserve an existing `.env`. Restart the backend after changing its environment settings.
@@ -64,8 +63,10 @@ The app creates tables on startup if needed and may replace outdated tables. Dat
 In the first activated terminal, use the same command in PowerShell or Bash:
 
 ~~~bash
-python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
+python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --host 127.0.0.1 --port 8000 --reload
 ~~~
+
+The backend runs on **port 8000**. Keep `API_URL=http://127.0.0.1:8000` in the root `.env`; if you choose another backend port, update both `--port` and `API_URL` and restart the services.
 
 Open `http://127.0.0.1:8000/health` for a health check or `http://127.0.0.1:8000/docs` for interactive API documentation. Stop the server with Ctrl+C.
 
@@ -91,7 +92,7 @@ source .venv/bin/activate
 python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
 ~~~
 
-Open `http://localhost:8124`. The frontend compatibility limitation above still applies. Stop Streamlit with Ctrl+C.
+Open `http://localhost:8124` for the customer portal, `http://localhost:8124/admin` for admin login, or `http://localhost:8124/reviewer` for reviewer login. Those two dashboards are currently placeholders. Stop Streamlit with Ctrl+C.
 
 ## Tests
 

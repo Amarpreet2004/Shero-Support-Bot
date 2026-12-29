@@ -1,147 +1,137 @@
-# Shero Support Bot — Backend Architecture
+# Shero Support Bot - Backend Architecture
 
-This document describes the backend architecture for **Shero Support Bot** (`App-Backend/`), aligned with the end-to-end architecture flow and API design.
+The FastAPI backend owns authentication, SQLite data, chat, orders, tickets and FAQ retrieval. The Streamlit application calls it over HTTP. The authoritative interactive API schema is available at `/docs` when the backend is running.
 
-**Tech stack:** Python 3.11+, FastAPI, SQLite, synthetic CSV datasets, optional external FAQ provider configured via `.env`, managed as a `uv` monorepo (`shero-support-bot`).
-
----
-
-**Core boundary:** Reviewer replies are **never** inserted back into the chatbot conversation. They are exposed only through the Track Ticket endpoints (`GET /tickets/{ticket_id}` for customers, `GET /admin/tickets/{ticket_id}` for reviewers/admins).
-
----
-
-## 1. Backend Folder Structure
+## Project structure
 
 ```text
 App-Backend/
-├── ARCHITECTURE.md
-├── README.md
-├── data/
-│   └── knowledge_base/         # FAQ & knowledge base datasets
-├── reports/                    # Backend evaluation reports
-├── scripts/                    # Data loading & reset utilities
-├── storage/                    # Local SQLite DB & runtime logs (gitignored)
-├── src/
-│   └── shero_backend/
-│       ├── agents/             # Chatbot & ticket creation agents
-│       ├── api/                # FastAPI app & route handlers
-│       │   └── routes/         # auth, chat, orders, tickets, admin, health
-│       ├── config/             # Settings, .env loading, DB connection, logging
-│       ├── models/             # SQLite ORM / table definitions
-│       ├── rag/                # Answer generation, prompts, citations
-│       │   ├── ingestion/      # CSV validation, loading, chunking, indexing
-│       │   └── retrieval/      # Primary FAQ retrieval, keyword fallback, alternate FAQ
-│       ├── repositories/       # Data access layer (users, faqs, orders, tickets, audit)
-│       ├── schemas/            # Pydantic request/response schemas
-│       ├── services/           # Business logic (intent, lookup, ticket creation, review)
-│       └── tools/              # Agent tools (faq_retrieval, order_lookup, ticket_tool)
-└── tests/
-    ├── evaluation/             # Retrieval & workflow evaluation tests
-    └── integration/            # API & DB integration tests
+  data/
+    knowledge_base/       Synthetic CSV seed data (users, orders, FAQ, conversations, messages, tickets, sessions)
+    shero_support.db      Runtime SQLite database
+    faq_index/            Runtime Chroma FAQ index
+  scripts/
+    ingest_all.py         Insert missing CSV records and initialize the FAQ index
+    reset_all.py          Delete/reset SQLite data; see script before use
+  src/shero_backend/
+    agents/
+      graph.py            Chat graph, confirmation flow and separate interrupted review graph
+      supervisor.py       LLM tool schemas and chat routing
+      llm.py, prompts.py  Model calls, response formatting and prompts
+    api/
+      main.py             FastAPI app, router registration, health and order routes
+      routes/
+        auth.py           Customer/reviewer auth and authorization dependencies
+        admin.py          Admin login/session and placeholder monitor
+        chat.py           Chat and customer conversation routes
+        tickets.py        Customer and reviewer ticket routes
+        admin_tickets.py  Admin ticket, assignment, reviewer list and audit routes
+        faq_index.py      Admin FAQ indexing routes
+    auth/tokens.py        Token creation, validation and hashing
+    config/               Environment settings, IDs and Google client configuration
+    models/               SQLAlchemy models and base metadata
+    rag/ingestion/        FAQ CSV processing, embeddings and Chroma indexing
+    rag/retrieval/        Semantic, keyword and hybrid FAQ retrieval
+    repositories/         SQLite sessions and data access for users, orders, conversations, tickets
+    services/
+      chat_service.py     Chat graph execution and message persistence
+      conversation_service.py, conversation_summary.py
+                          Customer conversation operations and server-side summaries
+      order_service.py    Customer validation and owned-order lookup
+      ticket_service.py   Shared ticket creation, validation and reviewer selection orchestration
+    tools/                Chat graph adapters for FAQs, order lookup, tickets and legacy review
+    schemas/              Package placeholder; route request models currently live in route modules
+  tests/                  Backend tests; rag_eval/ contains retrieval evaluation scripts and reports
 ```
 
----
+The frontend layout is documented in [its architecture](../App-Frontend/ARCHITECTURE.md); setup is in the [backend README](README.md).
 
-## 2. FastAPI Routes
+## API routes
+
+Except for registration, login, refresh and health, routes require an appropriate bearer access token. Customer routes use the authenticated customer identity and enforce ownership. Reviewer and admin routes use separate role checks.
 
 ### Authentication
 
-| Method | Route | Purpose | Access |
+| Method | Route | Task | Access |
 |---|---|---|---|
-| `POST` | `/auth/login` | Authenticate user and issue session/token | Public |
-| `POST` | `/auth/logout` | Invalidate current session | Signed-in |
-| `GET` | `/auth/me` | Return current user ID and role | Signed-in |
+| POST | `/auth/register` | Register a customer account | Public |
+| POST | `/auth/login` | Customer login | Public |
+| POST | `/auth/refresh` | Rotate a customer refresh token | Refresh token |
+| POST | `/auth/logout` | Revoke customer session | Customer |
+| GET | `/auth/me` | Current customer profile | Customer |
+| POST | `/auth/reviewer/login` | Reviewer login | Public |
+| POST | `/auth/reviewer/refresh` | Rotate reviewer refresh token | Refresh token |
+| POST | `/auth/reviewer/logout` | Revoke reviewer session | Reviewer |
+| GET | `/auth/reviewer/me` | Current reviewer profile | Reviewer |
+| POST | `/admin/login` | Log in with configured admin credentials | Public |
+| POST | `/admin/refresh` | Rotate admin refresh token | Refresh token |
+| POST | `/admin/logout` | Revoke admin session | Admin |
+| GET | `/admin/monitor` | Protected placeholder; currently returns an empty object | Admin |
 
-Password hashing and server-verified sessions/tokens are enforced. Client-supplied roles are never trusted.
+### Health, chat and orders
 
-### Health, Chatbot & Orders
-
-| Method | Route | Purpose | Access |
+| Method | Route | Task | Access |
 |---|---|---|---|
-| `GET` | `/health` | Backend health check | Public |
-| `POST` | `/chat` | Route message through chatbot agent & tools; persist conversation | Customer |
-| `GET` | `/conversations` | List current customer's conversations | Customer |
-| `GET` | `/conversations/{conversation_id}/messages` | Read own conversation history | Customer |
-| `GET` | `/orders/{order_id}` | Retrieve owned order status/details | Customer |
+| GET | `/health` | Health check | Public |
+| POST | `/chat` | Start or continue a chat; optional `stream: true` returns NDJSON events | Customer |
+| GET | `/conversations` | List own conversations | Customer |
+| GET | `/conversations/{conversation_id}/messages` | Read owned conversation messages | Customer |
+| POST | `/conversations/{conversation_id}/messages` | Send follow-up; supports NDJSON streaming | Customer |
+| DELETE | `/conversations/{conversation_id}` | Delete an owned conversation | Customer |
+| GET | `/orders` | List owned orders | Customer |
+| GET | `/orders/{order_id}` | Read one owned order | Customer |
 
-### Customer Tickets & Tracking
+### Customer and reviewer tickets
 
-| Method | Route | Purpose | Access |
+| Method | Route | Task | Access |
 |---|---|---|---|
-| `POST` | `/tickets` | Escalate issue via ticket creation agent and enqueue for review | Customer |
-| `GET` | `/tickets` | List tickets belonging to current customer | Customer |
-| `GET` | `/tickets/{ticket_id}` | Show ticket status, decision, and **published** reviewer reply | Ticket owner |
+| POST | `/tickets` | Create a ticket from an owned conversation and optional owned order | Customer |
+| GET | `/tickets` | List own tickets | Customer |
+| GET | `/tickets/{ticket_id}` | Read an owned ticket and its published reply | Customer |
+| GET | `/reviewer/tickets` | List queue; filter by `status` and `assignment` (`all`, `mine`, `unassigned`) | Reviewer |
+| GET | `/reviewer/tickets/{ticket_id}` | View ticket and its conversation | Reviewer |
+| PATCH | `/reviewer/tickets/{ticket_id}` | Claim an unassigned ticket or save a decision/draft | Assigned reviewer or reviewer claiming an unassigned ticket |
+| POST | `/reviewer/tickets/{ticket_id}/publish` | Publish saved decision and reply | Assigned reviewer |
 
-Backend resolves customer identity from authentication, verifies ownership of the conversation and order, loads history from SQLite, and generates the ticket summary server-side.
+Reviewer list and detail routes are available to authenticated reviewers; the assignment restriction applies to editing and publishing. Customer responses hide decision and reply until `reply_published_at` exists. The draft itself is stored in `tickets.public_reply`, and changes are audited. Reviewer replies are exposed through ticket endpoints, not appended to chat messages.
 
-### Admin / Human Reviewer
+### Administrator and FAQ index
 
-| Method | Route | Purpose | Access |
+| Method | Route | Task | Access |
 |---|---|---|---|
-| `GET` | `/admin/tickets` | List/filter review queue (status, date, assignment) | Reviewer/Admin |
-| `GET` | `/admin/tickets/{ticket_id}` | Full ticket, summary, customer & order details, internal notes | Reviewer/Admin |
-| `GET` | `/admin/conversations/{conversation_id}/messages` | Inspect full case conversation history | Reviewer/Admin |
-| `PATCH` | `/admin/tickets/{ticket_id}/assign` | Assign ticket to a reviewer | Reviewer/Admin |
-| `PATCH` | `/admin/tickets/{ticket_id}` | Update status, decision, `public_reply`, and optional `internal_note` | Assigned reviewer/Admin |
-| `GET` | `/admin/tickets/{ticket_id}/audit` | View audit trail of ticket changes and reviewer actions | Admin / authorized reviewer |
+| GET | `/admin/reviewers` | List active reviewers (ID and name) | Admin |
+| GET | `/admin/tickets` | List all tickets; optional `status` and `reviewer_id` filters | Admin |
+| GET | `/admin/tickets/{ticket_id}` | Inspect a ticket, including summary and draft | Admin |
+| GET | `/admin/conversations/{conversation_id}/messages` | Inspect conversation messages | Admin |
+| PATCH | `/admin/tickets/{ticket_id}/assign` | Assign or reassign to an active reviewer | Admin |
+| PATCH | `/admin/tickets/{ticket_id}` | Update status, decision or an already-published reply | Admin |
+| GET | `/admin/tickets/{ticket_id}/audit` | Read ticket audit events | Admin |
+| POST | `/admin/faq-index` | Replace FAQ index with uploaded CSV content | Admin |
+| POST | `/admin/faq-index/reingest` | Replace FAQ index from configured CSV | Admin |
 
----
+## Chat and review graphs
 
-## 3. FAQ Fallback Chain
+The supervisor chooses a direct reply, `search_faq`, `lookup_order`, `list_orders`, or `create_ticket`. Lookup nodes flow to result formatting; a ticket request creates a draft and ends the turn. On the next message the graph routes a pending draft to confirmation. Confirmation creates the ticket and starts a separate review graph.
 
-1. **Primary FAQ Retrieval** — search approved FAQ knowledge (`faqs` table / `faq.csv`).
-2. **Keyword Search Fallback** — run local keyword matching if primary retrieval misses or errors.
-3. **Alternate FAQ Source (Optional)** — query external provider configured via `.env` with timeout and safe error handling.
-4. **Escalation Offer** — if no trusted answer is found, never fabricate an answer; offer human escalation to create a ticket.
+The chat service currently uses an in-process `MemorySaver`. The review graph pauses with `interrupt`; there is currently no application route that resumes it. The reviewer API implements its own draft/publish workflow. The separate `save_review` tool uses `approved`/`rejected`, which differs from the main status/decision model; the two workflows have not been reconciled. Do not assume the API resumes the graph.
 
-All answers record which retrieval `source` produced them. API keys remain strictly server-side.
+## Ticket creation and states
 
-```dotenv
-DATABASE_URL=sqlite:///./App-Backend/storage/support.db
-ALT_FAQ_API_URL=
-ALT_FAQ_API_KEY=
-ALT_FAQ_TIMEOUT_SECONDS=5
-```
+Both the customer API and chatbot tool delegate to `ticket_service.create_ticket`. It validates the customer and conversation, checks order ownership, summarizes conversation messages, chooses an active reviewer with the fewest open tickets (ties by ID), and creates the ticket and audit records in the caller's transaction. Existing chatbot ticket IDs are reused on a compatible retry. SQLite assignment uses a transaction-scoped writer lock; if no reviewer is active, the ticket is queued and the outcome is audited.
 
----
-
-## 4. Ticket States & Decisions
-
-Keep `status` and `decision` as separate fields so an approved refund can remain `pending_action` until executed by a separate business workflow.
-
-- **Statuses:** `queued`, `in_review`, `pending_customer`, `pending_action`, `resolved`, `rejected`
-- **Decisions:** `refund`, `return`, `replacement`, `out_of_policy`, `more_information_needed`
-
----
-
-## 5. SQLite Data Model
-
-| Table | Core Fields |
+| Status | Main workflow |
 |---|---|
-| `users` | `id`, `name`, `email`, `password_hash`, `role` |
-| `faqs` | `id`, `question`, `answer`, `category`, `active` |
-| `orders` | `order_id`, `customer_id`, `status`, `item`, `created_at` |
-| `conversations` | `id`, `customer_id`, `created_at` |
-| `messages` | `id`, `conversation_id`, `sender`, `content`, `created_at` |
-| `tickets` | `id`, `customer_id`, `order_id`, `conversation_id`, `summary`, `status`, `decision`, `assignee_id`, `public_reply`, `internal_note`, `created_at`, `updated_at` |
-| `ticket_audit` | `id`, `ticket_id`, `actor_id`, `action`, `created_at` |
+| `queued` | Created without an available reviewer |
+| `assigned` | Created with a reviewer, or an admin assigns a queued ticket |
+| `reassigned` | Admin changes an existing reviewer; this also clears `resolved_at` |
+| `in_review` | Reviewer saves a draft |
+| `pending_customer` | Reviewer publishes `more_information_needed` |
+| `pending_action` | Reviewer publishes `refund`, `return` or `replacement` |
+| `rejected` | Reviewer publishes `out_of_policy`, or admin sets it |
+| `resolved` | Admin sets it after resolution |
 
-### CSV Validation (Day 1)
+Admins can set any status in the route's accepted list; a strict transition graph is not enforced. Reassignment also changes previously resolved or published tickets to `reassigned`, but a published reply still prevents a reviewer saving another draft. `queued`, `assigned`, `reassigned`, `in_review`, `pending_customer`, and `pending_action` count as open workloads. Existing records are not migrated by changing seed CSVs.
 
-Before importing `faq.csv` (30–50 rows), `orders.csv` (100–300 rows), and `conversations.csv` into SQLite:
-- Validate required column names
-- Verify unique primary IDs
-- Reject/handle missing required values
-- Validate date formats
-- Verify order-to-customer references
+## FAQ and persistence
 
----
-
-## 6. Security & Safeguards
-
-- Authenticate users and enforce role-based access control on every protected route.
-- Enforce resource ownership checks on orders, conversations, and tickets (prevent IDOR).
-- Never expose `internal_note` in customer-facing responses.
-- Keep secrets in `.env` (commit only `.env.example`).
-- Record all reviewer changes in `ticket_audit`.
-- Use only synthetic data during development and testing.
+FAQ search tries Chroma semantic retrieval, then keyword search, then returns a miss for an escalation offer. The SQLite models define `users`, user sessions, blacklisted tokens, `orders`, `conversations`, `messages`, `tickets`, and `ticket_audit`; FAQ vectors are stored in Chroma. CSV ingestion inserts missing IDs and does not overwrite existing rows. See the [project README](../README.md) before resetting data.

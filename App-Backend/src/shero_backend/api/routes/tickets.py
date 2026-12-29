@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import AuthContext, current_reviewer, current_user, get_db
 from shero_backend.models.ticket import Ticket
-from shero_backend.repositories import conversations, orders, tickets
+from shero_backend.repositories import conversations, tickets
+from shero_backend.services.ticket_service import create_ticket as create_ticket_service
 
 customer_router = APIRouter(prefix="/tickets", tags=["tickets"])
 reviewer_router = APIRouter(prefix="/reviewer/tickets", tags=["reviewer tickets"])
@@ -58,19 +59,24 @@ def _ticket_for_reviewer(db: Session, ticket_id: str) -> Ticket:
 def create_ticket(request: CreateTicketRequest, auth: Annotated[AuthContext, Depends(current_user)],
                   db: Annotated[Session, Depends(get_db)]) -> dict:
     """Create a ticket from the caller's conversation and optional order."""
-    user_id = auth.user.id
-    if conversations.get_conversation(db, request.conversation_id, user_id) is None:
-        raise HTTPException(404, "Conversation not found")
-    if request.order_id and orders.get_customer_order(db, request.order_id, user_id) is None:
-        raise HTTPException(404, "Order not found")
     try:
-        ticket = tickets.create_ticket(db, customer_id=user_id,
-                                       conversation_id=request.conversation_id,
-                                       order_id=request.order_id, status="queued")
+        ticket = create_ticket_service(
+            db, customer_id=auth.user.id, conversation_id=request.conversation_id,
+            order_id=request.order_id,
+        )
+        db.commit()
+    except LookupError as exc:
+        db.rollback()
+        raise HTTPException(404, str(exc)) from exc
+    except PermissionError as exc:
+        db.rollback()
+        raise HTTPException(403, str(exc)) from exc
     except ValueError as exc:
+        db.rollback()
         raise HTTPException(422, str(exc)) from exc
-    tickets.record_audit(db, ticket.id, user_id, "created", {"status": "queued"})
-    db.commit()
+    except Exception:
+        db.rollback()
+        raise
     return _customer_ticket(ticket)
 
 

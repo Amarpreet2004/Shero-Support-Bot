@@ -3,8 +3,8 @@
 The backend is a FastAPI service with SQLite-backed accounts, conversations,
 orders, and tickets. Chat responses are handled by the LangGraph agent, which
 can search FAQs in Chroma, look up customer orders, and start ticket workflows.
-The Streamlit frontend is a separate app and currently targets a different
-claims-and-threads API (see the [project README](../README.md)).
+The separate Streamlit frontend supports customer chat and ticket tracking; admin
+and reviewer dashboard views are currently placeholders (see the [frontend README](../App-Frontend/README.md)).
 
 ## Run the project
 
@@ -16,7 +16,7 @@ in a virtual environment.
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e . httpx scikit-learn
+python -m pip install -e .
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
@@ -25,7 +25,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e . httpx scikit-learn
+python -m pip install -e .
 [ -f .env ] || cp .env.example .env
 ```
 
@@ -36,6 +36,7 @@ Configure the repository-root `.env`:
 - `GOOGLE_API_KEY`: required for FAQ embeddings and Gemini-backed agent replies.
 - `SUPPORT_LLM_MODEL`: optional model setting.
 - `API_URL`: optional frontend API URL; defaults to `http://127.0.0.1:8000`.
+- `COOKIE_SECRET_KEY`: stable frontend secret for encrypted persistent refresh cookies.
 
 ### 1. Ingest seed data
 
@@ -56,8 +57,10 @@ does not remove the Chroma index.
 ### 2. Start the backend
 
 ```bash
-python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
+python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --host 127.0.0.1 --port 8000 --reload
 ```
+
+The backend listens on **port 8000**. Set `API_URL=http://127.0.0.1:8000` in the root `.env`; if the port changes, update both `--port` and `API_URL` and restart the services.
 
 Check `http://127.0.0.1:8000/health`; open `http://127.0.0.1:8000/docs` for the
 interactive API. Stop the server with Ctrl+C.
@@ -70,9 +73,7 @@ In another terminal, activate the same virtual environment and run:
 python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
 ```
 
-Open `http://localhost:8124`. The frontend can reach the backend health check,
-but its chat, threads, assessment, review, and evaluation screens are not yet
-compatible with this backend API.
+Open `http://localhost:8124` for the customer portal. Admin and reviewer login pages are at `http://localhost:8124/admin` and `http://localhost:8124/reviewer`; their dashboards are placeholders.
 
 ## API overview
 
@@ -108,7 +109,9 @@ Customers use `GET /orders` and `GET /orders/{order_id}` for their own orders.
 Tickets are created and listed with `POST /tickets`, `GET /tickets`, and
 `GET /tickets/{ticket_id}`. Reviewers use `/reviewer/tickets` routes to claim,
 edit, and publish ticket decisions. Admin ticket inspection, assignment,
-updates, and audit routes are under `/admin/tickets`.
+updates, and audit routes are under `/admin/tickets`; `GET /admin/reviewers` lists active reviewers. Ticket creation uses the shared service to assign the least-busy active reviewer; without one, the ticket remains queued. Draft replies remain hidden from customers until published.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for every route, ticket states, data flow and current review-graph limitations.
 
 ### FAQ index
 
