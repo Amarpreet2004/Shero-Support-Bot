@@ -1,68 +1,58 @@
-"""Candidate FAQ index build and activation tests."""
+﻿"""Direct admin FAQ ingestion and retrieval tests."""
 
-import pytest
-from fastapi import BackgroundTasks, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from shero_backend.api.main import app
-from shero_backend.api.routes.admin import admin_login, current_admin
-from shero_backend.api.routes.auth import LoginRequest
-from shero_backend.api.routes.faq_index import (
-    activate_faq_index, get_faq_index_job, start_faq_index,
-)
-from shero_backend.rag.ingestion import index_store, jobs
-from shero_backend.rag.retrieval.hybrid_retriever import hybrid_search
+from shero_backend.api.routes.auth import get_db
+from shero_backend.rag.ingestion.vector_store import upsert_chunks
+from shero_backend.rag.retrieval import keyword_retriever, semantic_retriever
 from shero_backend.repositories.database import init_db, make_engine
+from shero_backend.services import faq_ingestion_service
 
 
-def test_faq_candidate_build_and_activation(tmp_path, monkeypatch):
-    """Activate only a validated index and retrieve from it afterward."""
+def test_admin_can_replace_and_search_faq_index(tmp_path, monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
     monkeypatch.setenv("ADMIN_USERNAME", "operator")
     monkeypatch.setenv("ADMIN_PASSWORD", "admin-secret-123")
-    monkeypatch.setattr(index_store, "INDEX_DIR", tmp_path / "faq_index")
-    monkeypatch.setattr(jobs, "generate_embeddings", lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks])
+    index_dir = tmp_path / "chroma"
+    monkeypatch.setattr(keyword_retriever, "CHROMA_DIR", index_dir)
+    monkeypatch.setattr(semantic_retriever, "CHROMA_DIR", index_dir)
+    monkeypatch.setattr(semantic_retriever, "embed_texts", lambda texts, **kwargs: [[0.1, 0.2, 0.3]])
+    monkeypatch.setattr(faq_ingestion_service, "generate_embeddings", lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks])
+    monkeypatch.setattr(faq_ingestion_service, "upsert_chunks", lambda chunks, vectors, **kwargs: upsert_chunks(chunks, vectors, index_dir=index_dir, **kwargs))
     engine = make_engine(tmp_path / "admin.db")
     init_db(engine)
-    assert {"/admin/faq-index", "/admin/faq-index/jobs/{job_id}",
-            "/admin/faq-index/jobs/{job_id}/activate"}.issubset(app.openapi()["paths"])
-    try:
+
+    def test_db():
         with Session(engine) as db:
-            pair = admin_login(LoginRequest(user_name="operator", password="admin-secret-123"), db)
-            credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=pair["access_token"])
-            admin = current_admin(credentials, db)
-            csv_content = ("faq_id,question,answer\n"
-                           "FAQ-1,How can I return a purchase?,Return within 30 days.\n"
-                           "FAQ-2,Where is my shipment?,Check the tracking page.\n")
-            background = BackgroundTasks()
-            queued = start_faq_index(csv_content, background, admin)
-            assert queued["status"] == "queued" and len(background.tasks) == 1
-            with pytest.raises(HTTPException) as early:
-                activate_faq_index(queued["id"], admin)
-            assert early.value.status_code == 409
+            yield db
 
-            jobs.build_candidate(queued["id"])
-            ready = get_faq_index_job(queued["id"], admin)
-            assert ready["status"] == "ready"
-            assert ready["validation"]["rows"] == 2
-            assert ready["indexing"]["indexed"] >= 2
-            assert ready["active"] is False
-            assert activate_faq_index(queued["id"], admin)["active"] is True
-            assert index_store.active_index_dir() == index_store.job_dir(queued["id"]) / "chroma"
-            result = hybrid_search("How can I return a purchase?")
-            assert result["found"] is True
-            assert result["article_id"] == "FAQ-1"
+    app.dependency_overrides[get_db] = test_db
+    client = TestClient(app)
+    try:
+        first = "faq_id,question,answer\nFAQ-1,How can I return a purchase?,Return within 7 days.\nFAQ-2,Where is my shipment?,Check tracking.\n"
+        assert client.post("/admin/faq-index", content=first, headers={"Content-Type": "text/csv"}).status_code == 401
+        login = client.post("/admin/login", json={"user_name": "operator", "password": "admin-secret-123"})
+        headers = {"Authorization": f"Bearer {login.json()['access_token']}", "Content-Type": "text/csv"}
+        response = client.post("/admin/faq-index", content=first, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["rows"] == 2 and response.json()["total"] == 2
+        assert keyword_retriever.keyword_search("return purchase")[0]["article_id"] == "FAQ-1"
+        assert {item["article_id"] for item in semantic_retriever.semantic_search("return")} == {"FAQ-1", "FAQ-2"}
 
-            duplicate = ("faq_id,question,answer\n"
-                         "FAQ-1,First question?,First answer.\n"
-                         "FAQ-1,Second question?,Second answer.\n")
-            failed = start_faq_index(duplicate, BackgroundTasks(), admin)
-            jobs.build_candidate(failed["id"])
-            assert get_faq_index_job(failed["id"], admin)["status"] == "failed"
-            with pytest.raises(HTTPException) as rejected:
-                activate_faq_index(failed["id"], admin)
-            assert rejected.value.status_code == 409
-            assert index_store.active_job_id() == queued["id"]
+        duplicate = "faq_id,question,answer\nFAQ-1,First?,Answer.\nFAQ-1,Second?,Answer.\n"
+        assert client.post("/admin/faq-index", content=duplicate, headers=headers).status_code == 422
+        assert keyword_retriever.keyword_search("return purchase")[0]["article_id"] == "FAQ-1"
+
+        replacement = "faq_id,question,answer\nFAQ-3,How to cancel?,Contact support.\n"
+        response = client.post("/admin/faq-index", content=replacement, headers=headers)
+        assert response.status_code == 200 and response.json()["total"] == 1
+        assert keyword_retriever.keyword_search("return purchase") == []
+        assert keyword_retriever.keyword_search("cancel")[0]["article_id"] == "FAQ-3"
+        assert client.get("/admin/faq-index/jobs", headers=headers).status_code == 404
+        assert client.post("/admin/faq-index/jobs/example/activate", headers=headers).status_code == 404
     finally:
+        client.close()
+        app.dependency_overrides.pop(get_db, None)
         engine.dispose()

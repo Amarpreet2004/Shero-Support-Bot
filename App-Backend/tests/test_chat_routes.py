@@ -1,6 +1,7 @@
 """Conversation route behavior with an isolated SQLite database."""
 
 import pytest
+from datetime import datetime, timezone
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -42,6 +43,9 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             conversation_id = first["conversation_id"]
             assert first["sources"] == ["FAQ-1", "FAQ-2"]
             assert [item["id"] for item in conversations(alice, db)] == [conversation_id]
+            created_at = conversations(alice, db)[0]["created_at"]
+            utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
+            assert abs((utc_now - created_at).total_seconds()) < 30
             assert conversations(bob, db) == []
 
             second = send_conversation_message(conversation_id, MessageRequest(message="And returns?"), alice, db)

@@ -53,6 +53,9 @@ def test_register_login_refresh_logout(tmp_path, monkeypatch):
             assert refresh_claims["token_type"] == "refresh"
             assert access["exp"] - access["iat"] == 6 * 60 * 60
             assert refresh_claims["exp"] - refresh_claims["iat"] == 7 * 24 * 60 * 60
+            stored_session = db.get(UserSession, access["sid"])
+            expected_expiry = datetime.fromtimestamp(refresh_claims["exp"], UTC).replace(tzinfo=None)
+            assert abs((stored_session.expires_at - expected_expiry).total_seconds()) < 2
             credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=pair["access_token"])
             assert me(current_user(credentials, db))["id"] == user["id"]
 

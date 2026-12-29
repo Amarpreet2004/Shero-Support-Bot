@@ -1,7 +1,7 @@
 """Administrator ticket inspection, assignment, editing, and audit routes."""
 
 import json
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -100,7 +100,7 @@ def update_ticket(ticket_id: str, request: UpdateTicketRequest,
     for key, value in changes.items():
         setattr(ticket, field_names[key], value)
     if "status" in changes:
-        ticket.resolved_at = datetime.now(UTC).replace(tzinfo=None) if ticket.status in {"resolved", "rejected"} else None
+        ticket.resolved_at = datetime.now(timezone.utc).replace(tzinfo=None) if ticket.status in {"resolved", "rejected"} else None
     tickets.record_audit(db, ticket.id, auth.user.id, "updated", {"old": old, "new": changes})
     db.commit()
     return _reviewer_ticket(ticket)

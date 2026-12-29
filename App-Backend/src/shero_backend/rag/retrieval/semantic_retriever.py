@@ -1,22 +1,19 @@
 import chromadb
 
 from shero_backend.config.settings import (
-    COLLECTION_NAME, SEMANTIC_THRESHOLD
+    COLLECTION_NAME, SEMANTIC_THRESHOLD, CHROMA_DIR
 )
 from shero_backend.rag.ingestion.embeddings import embed_texts
-from shero_backend.rag.ingestion.index_store import active_index_dir
 
 
 def semantic_search(query, top_k=5):
-    """Search only the activated FAQ index."""
+    """Search the shared FAQ vector store."""
     if not query or not query.strip():
         return []
 
-    index_dir = active_index_dir()
-    if index_dir is None:
+    if not CHROMA_DIR.is_dir():
         return []
-
-    client = chromadb.PersistentClient(path=str(index_dir))
+    client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     collection = client.get_collection(name=COLLECTION_NAME)
 
     if collection.count() == 0:

@@ -1,6 +1,6 @@
 """Customer tickets and reviewer workflow routes."""
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -159,7 +159,7 @@ def publish_reply(ticket_id: str, auth: Annotated[AuthContext, Depends(current_r
         raise HTTPException(409, "Reply is already published")
     if not ticket.decision or not ticket.public_reply:
         raise HTTPException(422, "Decision and draft reply are required")
-    ticket.reply_published_at = datetime.now(UTC).replace(tzinfo=None)
+    ticket.reply_published_at = datetime.now(timezone.utc).replace(tzinfo=None)
     ticket.status = {"more_information_needed": "pending_customer",
                      "out_of_policy": "rejected"}.get(ticket.decision, "pending_action")
     if ticket.status == "rejected":
