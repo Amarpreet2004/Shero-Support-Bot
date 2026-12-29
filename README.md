@@ -42,13 +42,13 @@ The copy commands preserve an existing `.env`. Restart the backend after changin
 
 ## 2. Prepare the database
 
-Optionally load the demo users, orders, conversations, messages and tickets. In either activated shell:
+Load the synthetic SQLite data and FAQ CSV into Chroma. Existing relational IDs are left unchanged, and a populated FAQ collection is skipped:
 
 ~~~bash
 python App-Backend/scripts/ingest_all.py
 ~~~
 
-Demo users are `user1`, `user2`, `user3`, `reviewer1` and `reviewer2`; their demo passwords match their usernames. Ingestion inserts missing IDs rather than replacing existing records. The SQLite database is `App-Backend/data/shero_support.db`.
+Demo users are `user1`, `user2`, `user3`, `reviewer1` and `reviewer2`; their demo passwords match their usernames. Ingestion inserts missing IDs rather than replacing existing records. The SQLite database is `App-Backend/data/shero_support.db`; FAQ vectors are stored in `App-Backend/data/faq_index`.
 
 To start with a clean database, **stop all backend processes first**. The following commands delete the application database, including accounts and sessions, then reload seed data:
 
@@ -57,7 +57,7 @@ python App-Backend/scripts/reset_all.py
 python App-Backend/scripts/ingest_all.py
 ~~~
 
-The app creates tables on startup if needed and may replace outdated tables. Database timestamps are stored as naive UTC. Existing databases containing IST values must be recreated or migrated separately before using this version. Reset does not remove the Chroma FAQ store.
+The app creates tables on startup if needed and may replace outdated tables. Database timestamps are stored as naive UTC. Existing databases containing IST values must be recreated or migrated separately before using this version. Reset does not remove the Chroma FAQ store. FAQ ingestion is included in `ingest_all.py` and only runs when the Chroma FAQ collection is empty; the admin FAQ upload endpoint can still explicitly replace the collection. Generating embeddings requires a Gemini API key.
 
 ## 3. Start the backend
 
@@ -69,9 +69,9 @@ python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
 
 Open `http://127.0.0.1:8000/health` for a health check or `http://127.0.0.1:8000/docs` for interactive API documentation. Stop the server with Ctrl+C.
 
-## 4. Ingest the FAQ
+## 4. Refresh the FAQ index (optional)
 
-Log in using `POST /admin/login` in the API docs and the admin credentials from `.env`. Send the FAQ CSV as `text/csv` with the returned bearer token to `POST /admin/faq-index`. The endpoint builds the shared Chroma collection directly; there is no activation step. A successful new upload replaces the previously indexed FAQs. See the [backend README](App-Backend/README.md#faq-index-ingestion) for a request example and CSV requirements.
+The initial FAQ ingestion already runs as part of `ingest_all.py` in step 2. To explicitly rebuild it later, log in using `POST /admin/login` in the API docs and call `POST /admin/faq-index/reingest` with the returned bearer token. This reads the configured `faq.csv` and replaces the Chroma collection. See the [backend README](App-Backend/README.md#faq-index) for details.
 
 ## 5. Start Streamlit
 

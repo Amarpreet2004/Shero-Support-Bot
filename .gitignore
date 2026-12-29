@@ -8,9 +8,10 @@ dist/
 build/
 
 # Virtual environments & uv
-.venv/
-venv/
-env/
+.venv*/
+venv*/
+env*/
+__pypackages__/
 
 # Environment variables & secrets
 .env
@@ -49,6 +50,9 @@ htmlcov/
 *.log
 tmp/
 temp/
+
+# Editor / IDE
+.vscode/
 
 # Local test server
 graph_test_api.py
