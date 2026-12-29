@@ -1,6 +1,5 @@
 import json
 import threading
-from collections.abc import Iterator
 from typing import Any
 from urllib.parse import quote
 
@@ -11,6 +10,26 @@ from shero_frontend.config import API_BASE_URL
 _DEFAULT_HTTPX_CLIENT = httpx.Client
 _CLIENT_LOCK = threading.Lock()
 _SHARED_CLIENTS: dict[tuple[str, float], httpx.Client] = {}
+
+_LOGIN_PATHS = {
+    "customer": "/auth/login",
+    "reviewer": "/auth/reviewer/login",
+    "admin": "/admin/login",
+}
+_REFRESH_PATHS = {
+    "customer": "/auth/refresh",
+    "reviewer": "/auth/reviewer/refresh",
+    "admin": "/admin/refresh",
+}
+_LOGOUT_PATHS = {
+    "customer": "/auth/logout",
+    "reviewer": "/auth/reviewer/logout",
+    "admin": "/admin/logout",
+}
+_ME_PATHS = {
+    "customer": "/auth/me",
+    "reviewer": "/auth/reviewer/me",
+}
 
 
 def _get_client(base_url: str, timeout: float) -> httpx.Client:
@@ -25,11 +44,8 @@ def _get_client(base_url: str, timeout: float) -> httpx.Client:
         return client
 
 
-def _build_headers(role: str, session_id: str | None = None) -> dict[str, str]:
-    headers = {"X-User-Role": role}
-    if session_id is not None and session_id.strip():
-        headers["X-Session-Id"] = session_id.strip()
-    return headers
+def _build_bearer_headers(access_token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {access_token}"}
 
 
 def _parse_response(response: httpx.Response) -> dict[str, Any]:
@@ -96,393 +112,272 @@ def check_health(base_url: str = API_BASE_URL, timeout: float = 5.0) -> dict[str
     )
 
 
-def ingest_documents(
-    role: str,
-    document_id: str | None = None,
+def register_user(
+    user_name: str,
+    user_email: str,
+    password: str,
     base_url: str = API_BASE_URL,
-    timeout: float = 120.0,
+    timeout: float = 15.0,
 ) -> dict[str, Any]:
-    payload: dict[str, Any] | None = None
-    if document_id is not None and document_id.strip():
-        payload = {"document_id": document_id.strip()}
-
     return _request(
         "POST",
-        "/documents/ingest",
+        "/auth/register",
         base_url=base_url,
         timeout=timeout,
-        headers=_build_headers(role),
-        json_payload=payload,
+        json_payload={
+            "user_name": user_name.strip(),
+            "user_email": user_email.strip(),
+            "password": password,
+        },
+        connection_error_message=f"Cannot reach backend at {base_url}",
     )
 
 
-def list_claims(role: str, base_url: str = API_BASE_URL, timeout: float = 15.0) -> dict[str, Any]:
-    return _request("GET", "/claims", base_url=base_url, timeout=timeout, headers=_build_headers(role))
+def login_user(
+    user_name: str,
+    password: str,
+    portal: str = "customer",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    path = _LOGIN_PATHS.get(portal, "/auth/login")
+    return _request(
+        "POST",
+        path,
+        base_url=base_url,
+        timeout=timeout,
+        json_payload={
+            "user_name": user_name.strip(),
+            "password": password,
+        },
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
 
 
-def get_claim(claim_id: str, role: str, base_url: str = API_BASE_URL, timeout: float = 15.0) -> dict[str, Any]:
-    safe_claim_id = quote(claim_id, safe="")
+def refresh_access_token(
+    refresh_token: str,
+    portal: str = "customer",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    path = _REFRESH_PATHS.get(portal, "/auth/refresh")
+    return _request(
+        "POST",
+        path,
+        base_url=base_url,
+        timeout=timeout,
+        json_payload={"refresh_token": refresh_token},
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def logout_user(
+    access_token: str,
+    portal: str = "customer",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    path = _LOGOUT_PATHS.get(portal, "/auth/logout")
+    return _request(
+        "POST",
+        path,
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def get_current_user(
+    access_token: str,
+    portal: str = "customer",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    path = _ME_PATHS.get(portal, "/auth/me")
     return _request(
         "GET",
-        f"/claims/{safe_claim_id}",
+        path,
         base_url=base_url,
         timeout=timeout,
-        headers=_build_headers(role),
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
     )
 
 
-def _stream_ndjson_post(
-    path: str,
-    payload: dict[str, Any],
-    headers: dict[str, str],
-    default_error_message: str,
-    base_url: str,
-    timeout: float,
-) -> Iterator[dict[str, Any]]:
+def list_conversations(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    return _request(
+        "GET",
+        "/conversations",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def get_conversation_messages(
+    access_token: str,
+    conversation_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(conversation_id, safe="")
+    return _request(
+        "GET",
+        f"/conversations/{safe_id}/messages",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def delete_conversation(
+    access_token: str,
+    conversation_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(conversation_id, safe="")
+    return _request(
+        "DELETE",
+        f"/conversations/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def stream_chat_message(
+    access_token: str,
+    message: str,
+    conversation_id: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 120.0,
+):
+    payload: dict[str, Any] = {"message": message, "stream": True}
+    if conversation_id:
+        payload["conversation_id"] = conversation_id
     try:
         client = _get_client(base_url, timeout)
-        with client.stream("POST", path, json=payload, headers=headers) as response:
+        with client.stream(
+            "POST",
+            "/chat",
+            headers=_build_bearer_headers(access_token),
+            json=payload,
+        ) as response:
             correlation_id = response.headers.get("X-Correlation-Id", "")
             if response.status_code >= 400:
-                raw = response.read().decode("utf-8", errors="replace")
-                try:
-                    err = json.loads(raw)
-                except ValueError:
-                    err = {"error_code": f"HTTP_{response.status_code}", "message": raw}
+                body = response.read().decode("utf-8", errors="replace")
                 yield {
                     "event": "failed",
-                    "error_code": err.get("error_code", f"HTTP_{response.status_code}"),
-                    "error": err.get("message", default_error_message),
+                    "error_code": f"HTTP_{response.status_code}",
+                    "error": body or "Request failed",
                     "correlation_id": correlation_id,
                 }
                 return
-
             for line in response.iter_lines():
-                cleaned = line.strip()
-                if not cleaned:
+                if not line:
                     continue
                 try:
-                    event = json.loads(cleaned)
-                except ValueError as exc:
-                    yield {
-                        "event": "failed",
-                        "error_code": "INVALID_STREAM_PAYLOAD",
-                        "error": f"Malformed stream event: {exc}",
-                        "correlation_id": correlation_id,
-                    }
-                    return
-                event["correlation_id"] = correlation_id
-                yield event
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(event, dict):
+                    if correlation_id and "correlation_id" not in event:
+                        event["correlation_id"] = correlation_id
+                    yield event
     except httpx.HTTPError as exc:
-        yield {"event": "failed", "error_code": "CONNECTION_ERROR", "error": str(exc)}
+        yield {
+            "event": "failed",
+            "error_code": "CONNECTION_ERROR",
+            "error": f"Cannot reach backend at {base_url}: {type(exc).__name__}",
+        }
 
 
-def stream_knowledge_query(
-    question: str,
-    role: str,
-    session_id: str | None = None,
-    source_types: list[str] | None = None,
-    top_k: int = 5,
-    base_url: str = API_BASE_URL,
-    timeout: float = 90.0,
-) -> Iterator[dict[str, Any]]:
-    payload: dict[str, Any] = {
-        "question": question,
-        "top_k": top_k,
-    }
-    if source_types:
-        payload["source_types"] = source_types
-    if session_id is not None and session_id.strip():
-        payload["session_id"] = session_id.strip()
-
-    yield from _stream_ndjson_post(
-        path="/knowledge/query",
-        payload=payload,
-        headers=_build_headers(role, session_id=session_id),
-        default_error_message="Query failed",
-        base_url=base_url,
-        timeout=timeout,
-    )
-
-
-def stream_preliminary_assessment(
-    claim_id: str,
-    thread_id: str,
-    role: str,
-    max_steps: int = 10,
-    base_url: str = API_BASE_URL,
-    timeout: float = 120.0,
-) -> Iterator[dict[str, Any]]:
-    safe_claim_id = quote(claim_id, safe="")
-    payload = {
-        "thread_id": thread_id,
-        "max_steps": max_steps,
-        "stream": True,
-    }
-    yield from _stream_ndjson_post(
-        path=f"/claims/{safe_claim_id}/preliminary-assessment",
-        payload=payload,
-        headers=_build_headers(role),
-        default_error_message="Assessment failed",
-        base_url=base_url,
-        timeout=timeout,
-    )
-
-
-def submit_claim_for_review(
-    claim_id: str,
-    thread_id: str,
-    ai_recommendation: str,
-    summary: str,
-    idempotency_key: str,
-    role: str,
-    base_url: str = API_BASE_URL,
-    timeout: float = 30.0,
-    *,
-    assessment_id: str | None = None,
-) -> dict[str, Any]:
-    safe_claim_id = quote(claim_id, safe="")
-    payload = {
-        "thread_id": thread_id,
-        "ai_recommendation": ai_recommendation,
-        "summary": summary,
-        "idempotency_key": idempotency_key,
-    }
-    if assessment_id is not None:
-        payload["assessment_id"] = assessment_id
-    return _request(
-        "POST",
-        f"/claims/{safe_claim_id}/submit-for-review",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        json_payload=payload,
-    )
-
-
-def list_reviews(
-    role: str,
-    status: str | None = None,
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    params: dict[str, str] = {}
-    if status is not None and status.strip():
-        params["status"] = status.strip()
-    return _request(
-        "GET",
-        "/reviews",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        params=params,
-    )
-
-
-def submit_review_decision(
-    review_id: str,
-    decision: str,
-    reviewer_id: str,
-    role: str,
-    reason: str | None = None,
+def send_chat_message(
+    access_token: str,
+    message: str,
+    conversation_id: str | None = None,
     base_url: str = API_BASE_URL,
     timeout: float = 60.0,
 ) -> dict[str, Any]:
-    safe_review_id = quote(review_id, safe="")
-    payload: dict[str, Any] = {
-        "decision": decision,
-        "reviewer_id": reviewer_id,
-        "reason": reason,
-    }
+    if conversation_id:
+        safe_id = quote(conversation_id, safe="")
+        return _request(
+            "POST",
+            f"/conversations/{safe_id}/messages",
+            base_url=base_url,
+            timeout=timeout,
+            headers=_build_bearer_headers(access_token),
+            json_payload={"message": message},
+            connection_error_message=f"Cannot reach backend at {base_url}",
+        )
     return _request(
         "POST",
-        f"/reviews/{safe_review_id}/decision",
+        "/chat",
         base_url=base_url,
         timeout=timeout,
-        headers=_build_headers(role),
+        headers=_build_bearer_headers(access_token),
+        json_payload={"message": message},
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def create_ticket(
+    access_token: str,
+    conversation_id: str,
+    order_id: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {"conversation_id": conversation_id}
+    if order_id and order_id.strip():
+        payload["order_id"] = order_id.strip().upper()
+    return _request(
+        "POST",
+        "/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
         json_payload=payload,
+        connection_error_message=f"Cannot reach backend at {base_url}",
     )
 
 
-def get_case_audit(
-    case_id: str,
-    role: str,
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_case_id = quote(case_id, safe="")
-    return _request(
-        "GET",
-        f"/cases/{safe_case_id}/audit",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-    )
-
-
-def get_evaluation_scorecard(
-    role: str,
+def list_customer_tickets(
+    access_token: str,
     base_url: str = API_BASE_URL,
     timeout: float = 15.0,
 ) -> dict[str, Any]:
     return _request(
         "GET",
-        "/evaluation/scorecard",
+        "/tickets",
         base_url=base_url,
         timeout=timeout,
-        headers=_build_headers(role),
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
     )
 
 
-def run_evaluation(
-    role: str,
-    top_k: int = 5,
-    base_url: str = API_BASE_URL,
-    timeout: float = 1200.0,
-) -> dict[str, Any]:
-    return _request(
-        "POST",
-        "/evaluation/run",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        params={"top_k": str(top_k)},
-    )
-
-
-def list_threads(
-    role: str = "claims_officer",
-    limit: int = 30,
+def get_customer_ticket(
+    access_token: str,
+    ticket_id: str,
     base_url: str = API_BASE_URL,
     timeout: float = 15.0,
 ) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
     return _request(
         "GET",
-        "/threads",
+        f"/tickets/{safe_id}",
         base_url=base_url,
         timeout=timeout,
-        headers=_build_headers(role),
-        params={"limit": str(limit)},
-    )
-
-
-def create_thread(
-    mode: str,
-    role: str = "claims_officer",
-    title: str | None = None,
-    claim_id: str | None = None,
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    payload: dict[str, Any] = {"mode": mode}
-    if title is not None and title.strip():
-        payload["title"] = title.strip()
-    if claim_id is not None and claim_id.strip():
-        payload["claim_id"] = claim_id.strip()
-    return _request(
-        "POST",
-        "/threads",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        json_payload=payload,
-    )
-
-
-def get_thread(
-    thread_id: str,
-    role: str = "claims_officer",
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_thread_id = quote(thread_id, safe="")
-    return _request(
-        "GET",
-        f"/threads/{safe_thread_id}",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-    )
-
-
-def update_thread_meta(
-    thread_id: str,
-    role: str = "claims_officer",
-    title: str | None = None,
-    claim_id: str | None = None,
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_thread_id = quote(thread_id, safe="")
-    payload: dict[str, Any] = {}
-    if title is not None:
-        payload["title"] = title
-    if claim_id is not None:
-        payload["claim_id"] = claim_id
-    return _request(
-        "PATCH",
-        f"/threads/{safe_thread_id}",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        json_payload=payload,
-    )
-
-
-def delete_thread(
-    thread_id: str,
-    role: str = "claims_officer",
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_thread_id = quote(thread_id, safe="")
-    return _request(
-        "DELETE",
-        f"/threads/{safe_thread_id}",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-    )
-
-
-def get_thread_messages(
-    thread_id: str,
-    role: str = "claims_officer",
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_thread_id = quote(thread_id, safe="")
-    return _request(
-        "GET",
-        f"/threads/{safe_thread_id}/messages",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-    )
-
-
-def append_thread_message(
-    thread_id: str,
-    sender: str,
-    content: str,
-    role: str = "claims_officer",
-    payload: dict[str, Any] | None = None,
-    base_url: str = API_BASE_URL,
-    timeout: float = 15.0,
-) -> dict[str, Any]:
-    safe_thread_id = quote(thread_id, safe="")
-    payload_data: dict[str, Any] = {}
-    if payload is not None:
-        payload_data = payload
-    return _request(
-        "POST",
-        f"/threads/{safe_thread_id}/messages",
-        base_url=base_url,
-        timeout=timeout,
-        headers=_build_headers(role),
-        json_payload={
-            "sender": sender,
-            "content": content,
-            "payload": payload_data,
-        },
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
     )

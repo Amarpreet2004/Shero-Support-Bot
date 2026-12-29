@@ -19,6 +19,9 @@ dependencies = [
     "langchain-text-splitters>=0.3",
     "langgraph>=0.2",
     "chromadb>=0.5",
+    "scikit-learn>=1.9.1",
+    "extra-streamlit-components>=0.1.81",
+    "cryptography>=51.0.1",
 ]
 
 [dependency-groups]

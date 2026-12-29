@@ -4,12 +4,17 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import AuthContext, current_user, get_db
-from shero_backend.services.chat_service import handle_message
-from shero_backend.services.conversation_service import get_messages, list_conversations
+from shero_backend.services.chat_service import handle_message, handle_message_stream
+from shero_backend.services.conversation_service import (
+    delete_conversation,
+    get_messages,
+    list_conversations,
+)
 
 router = APIRouter(tags=["chat"])
 
@@ -17,10 +22,32 @@ router = APIRouter(tags=["chat"])
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: str | None = None
+    stream: bool = False
 
 
 class MessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    stream: bool = False
+
+
+def _send_stream(db: Session, user_id: str, message: str, conversation_id: str | None = None) -> StreamingResponse:
+    def event_stream():
+        try:
+            for event in handle_message_stream(db, user_id, message, conversation_id):
+                if event.get("event") == "completed":
+                    db.commit()
+                yield json.dumps(event) + "\n"
+        except LookupError:
+            db.rollback()
+            yield json.dumps({"event": "failed", "error_code": "NOT_FOUND", "error": "Conversation not found"}) + "\n"
+        except ValueError as exc:
+            db.rollback()
+            yield json.dumps({"event": "failed", "error_code": "VALIDATION_ERROR", "error": str(exc)}) + "\n"
+        except Exception:
+            db.rollback()
+            yield json.dumps({"event": "failed", "error_code": "INTERNAL_ERROR", "error": "Failed to process message"}) + "\n"
+
+    return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
 
 def _send(db: Session, user_id: str, message: str, conversation_id: str | None = None) -> dict:
@@ -47,15 +74,26 @@ def _message_response(message) -> dict:
             sources = [reference]
     else:
         sources = []
+    thinking = {}
+    if getattr(message, "thinking_json", None):
+        try:
+            parsed = json.loads(message.thinking_json)
+            if isinstance(parsed, dict):
+                thinking = parsed
+        except ValueError:
+            thinking = {}
     return {"id": message.id, "sender": message.sender, "content": message.content,
             "intent": message.intent, "source_type": message.source_type,
-            "sources": sources, "created_at": message.created_at}
+            "sources": sources, "steps": thinking.get("steps", []),
+            "seconds": thinking.get("seconds", 0), "created_at": message.created_at}
 
 
 @router.post("/chat")
 def chat(request: ChatRequest, auth: Annotated[AuthContext, Depends(current_user)],
-         db: Annotated[Session, Depends(get_db)]) -> dict:
+         db: Annotated[Session, Depends(get_db)]):
     """Start or continue a conversation and return the RAG answer."""
+    if request.stream:
+        return _send_stream(db, auth.user.id, request.message, request.conversation_id)
     return _send(db, auth.user.id, request.message, request.conversation_id)
 
 
@@ -81,6 +119,21 @@ def conversation_messages(conversation_id: str, auth: Annotated[AuthContext, Dep
 @router.post("/conversations/{conversation_id}/messages")
 def send_conversation_message(conversation_id: str, request: MessageRequest,
                               auth: Annotated[AuthContext, Depends(current_user)],
-                              db: Annotated[Session, Depends(get_db)]) -> dict:
+                              db: Annotated[Session, Depends(get_db)]):
     """Send a message to an owned conversation and save the RAG answer."""
+    if request.stream:
+        return _send_stream(db, auth.user.id, request.message, conversation_id)
     return _send(db, auth.user.id, request.message, conversation_id)
+
+
+@router.delete("/conversations/{conversation_id}")
+def remove_conversation(conversation_id: str,
+                        auth: Annotated[AuthContext, Depends(current_user)],
+                        db: Annotated[Session, Depends(get_db)]) -> dict:
+    """Delete an owned conversation and its messages."""
+    try:
+        delete_conversation(db, auth.user.id, conversation_id)
+    except LookupError:
+        raise HTTPException(404, "Conversation not found") from None
+    db.commit()
+    return {"deleted": True, "conversation_id": conversation_id}

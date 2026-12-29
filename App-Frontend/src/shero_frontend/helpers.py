@@ -29,18 +29,11 @@ def format_timestamp(value: Any) -> str:
 
 def status_badge_style(status: str) -> tuple[BadgeColor, str]:
     normalized = status.strip().lower()
-    if normalized in ("approve", "approved", "auto_approve", "covered", "open", "completed"):
+    if normalized in ("approve", "approved", "open", "completed"):
         return ("green", ":material/check_circle:")
-    if normalized in (
-        "under_review",
-        "needs_review",
-        "manual_review",
-        "pending",
-        "partial",
-        "request_more_information",
-    ):
+    if normalized in ("under_review", "needs_review", "manual_review", "pending"):
         return ("orange", ":material/schedule:")
-    if normalized in ("deny", "denied", "reject", "rejected", "cancelled", "not_covered"):
+    if normalized in ("deny", "denied", "reject", "rejected", "cancelled"):
         return ("red", ":material/cancel:")
     return ("blue", ":material/info:")
 
@@ -66,10 +59,6 @@ def render_api_error(response: dict[str, Any], default_message: str = "Request f
         """
     )
     st.toast(f"{error_code}: {message}", icon=":material/error:")
-
-
-def render_role_restriction_warning(message: str) -> None:
-    st.warning(message, icon=":material/lock:")
 
 
 def render_header_title(title: str, truncate: bool = True) -> None:

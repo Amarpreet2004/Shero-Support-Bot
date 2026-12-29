@@ -34,3 +34,10 @@ def get_messages(db: Session, customer_id: str, conversation_id: str):
     if conversation is None:
         raise LookupError("Conversation not found")
     return conversations.list_messages(db, conversation_id)
+
+
+def delete_conversation(db: Session, customer_id: str, conversation_id: str):
+    _validate_customer(db, customer_id)
+    deleted = conversations.delete_conversation(db, conversation_id, customer_id)
+    if not deleted:
+        raise LookupError("Conversation not found")
