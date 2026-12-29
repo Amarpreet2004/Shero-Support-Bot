@@ -1,0 +1,188 @@
+[
+  {
+    "faq_id": "FAQ-051",
+    "source_id": "FAQ-001",
+    "question": "What is the standard shipping time after dispatch?",
+    "query": "Once a standard shipment leaves, when should it arrive?"
+  },
+  {
+    "faq_id": "FAQ-052",
+    "source_id": "FAQ-002",
+    "question": "What is the usual transit time for express delivery?",
+    "query": "If express is available, how many business days does shipping take?"
+  },
+  {
+    "faq_id": "FAQ-053",
+    "source_id": "FAQ-003",
+    "question": "Where can I see the shipping cost for my destination?",
+    "query": "What determines the delivery fee shown at checkout?"
+  },
+  {
+    "faq_id": "FAQ-054",
+    "source_id": "FAQ-004",
+    "question": "How do I check whether my Indian postal code is covered?",
+    "query": "Can I see if my PIN code is eligible for delivery?"
+  },
+  {
+    "faq_id": "FAQ-055",
+    "source_id": "FAQ-005",
+    "question": "Who should I contact to change the address before dispatch?",
+    "query": "My parcel has not shipped yet. How do I update its address?"
+  },
+  {
+    "faq_id": "FAQ-056",
+    "source_id": "FAQ-006",
+    "question": "What information do I need to check my parcel status?",
+    "query": "Can I use my order number to see where the parcel is?"
+  },
+  {
+    "faq_id": "FAQ-057",
+    "source_id": "FAQ-007",
+    "question": "When should I contact support about a late delivery?",
+    "query": "The estimated arrival date has passed. What should I do about the delay?"
+  },
+  {
+    "faq_id": "FAQ-058",
+    "source_id": "FAQ-008",
+    "question": "What determines whether a parcel arrives on the weekend?",
+    "query": "Is Saturday or Sunday delivery dependent on the courier?"
+  },
+  {
+    "faq_id": "FAQ-059",
+    "source_id": "FAQ-009",
+    "question": "Can you guarantee an exact delivery slot?",
+    "query": "Will choosing a specific arrival time be guaranteed?"
+  },
+  {
+    "faq_id": "FAQ-060",
+    "source_id": "FAQ-010",
+    "question": "When is the shipping notification sent?",
+    "query": "Will I get an update when my order is dispatched?"
+  },
+  {
+    "faq_id": "FAQ-061",
+    "source_id": "FAQ-011",
+    "question": "How many days after delivery can I request an eligible return?",
+    "query": "What is the deadline for asking to send an eligible item back?"
+  },
+  {
+    "faq_id": "FAQ-062",
+    "source_id": "FAQ-012",
+    "question": "What should I send support to start a return?",
+    "query": "How do I begin a return and what information should I include?"
+  },
+  {
+    "faq_id": "FAQ-063",
+    "source_id": "FAQ-013",
+    "question": "How should an item be packaged and used for a return?",
+    "query": "Does a returned item need to be unused with its accessories?"
+  },
+  {
+    "faq_id": "FAQ-064",
+    "source_id": "FAQ-014",
+    "question": "How is a return of an opened product assessed?",
+    "query": "Would support review an opened item based on the reason I return it?"
+  },
+  {
+    "faq_id": "FAQ-065",
+    "source_id": "FAQ-015",
+    "question": "How soon should I report damage for a return?",
+    "query": "My item arrived damaged. When should I notify support?"
+  },
+  {
+    "faq_id": "FAQ-066",
+    "source_id": "FAQ-016",
+    "question": "Which packaging should I retain for a return?",
+    "query": "Should I keep the original box and accessories?"
+  },
+  {
+    "faq_id": "FAQ-067",
+    "source_id": "FAQ-017",
+    "question": "Who checks whether a return can be approved?",
+    "query": "Does a support reviewer assess the return first?"
+  },
+  {
+    "faq_id": "FAQ-068",
+    "source_id": "FAQ-018",
+    "question": "How do I check eligibility for returning one item from a larger order?",
+    "query": "Can support assess just one item in my order for a return?"
+  },
+  {
+    "faq_id": "FAQ-069",
+    "source_id": "FAQ-019",
+    "question": "What happens to return requests made after seven days?",
+    "query": "Can support review my late return request individually?"
+  },
+  {
+    "faq_id": "FAQ-070",
+    "source_id": "FAQ-020",
+    "question": "What details should I send when the wrong product arrives?",
+    "query": "I got the wrong item. What should I tell support?"
+  },
+  {
+    "faq_id": "FAQ-071",
+    "source_id": "FAQ-021",
+    "question": "What is the refund processing time after approval?",
+    "query": "How many business days might a processed refund take?"
+  },
+  {
+    "faq_id": "FAQ-072",
+    "source_id": "FAQ-022",
+    "question": "Which payment method receives an approved refund?",
+    "query": "Will the refund go back to the way I originally paid?"
+  },
+  {
+    "faq_id": "FAQ-073",
+    "source_id": "FAQ-023",
+    "question": "Does a refund request need a review before approval?",
+    "query": "Is submitting a refund request enough to get it approved?"
+  },
+  {
+    "faq_id": "FAQ-074",
+    "source_id": "FAQ-024",
+    "question": "What number do I need to follow a refund review?",
+    "query": "How can I check my refund review using my ticket number?"
+  },
+  {
+    "faq_id": "FAQ-075",
+    "source_id": "FAQ-025",
+    "question": "Who decides whether shipping charges can be refunded?",
+    "query": "Can a reviewer consider refunding the delivery fee?"
+  },
+  {
+    "faq_id": "FAQ-076",
+    "source_id": "FAQ-026",
+    "question": "What should I do when the refund processing time has passed?",
+    "query": "My refund is overdue. What should I contact support with?"
+  },
+  {
+    "faq_id": "FAQ-077",
+    "source_id": "FAQ-027",
+    "question": "How do I request cancellation before an order ships?",
+    "query": "Who should I contact if I want to cancel before dispatch?"
+  },
+  {
+    "faq_id": "FAQ-078",
+    "source_id": "FAQ-028",
+    "question": "What can I do if the order has already been dispatched?",
+    "query": "Who can discuss cancellation options after my order ships?"
+  },
+  {
+    "faq_id": "FAQ-079",
+    "source_id": "FAQ-032",
+    "question": "What should I check before retrying a failed payment?",
+    "query": "My payment failed. What can I try before contacting support?"
+  },
+  {
+    "faq_id": "FAQ-080",
+    "source_id": "FAQ-035",
+    "question": "Where is the invoice supplied for an order?",
+    "query": "Will the order confirmation include my invoice?"
+  },
+  {
+    "faq_id": "FAQ-081",
+    "source_id": "FAQ-049",
+    "question": "How can I provide more information on a ticket?",
+    "query": "What should I do to add details to an existing support request?"
+  }
+]

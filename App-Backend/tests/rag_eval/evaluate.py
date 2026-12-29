@@ -111,7 +111,9 @@ def render_report(result):
     lines += ["", "## Scope", "",
               "Hand-labeled development queries measure lexical ranking only. "
               "This baseline does not measure the project semantic retriever or generated answers. "
-              "See live_report.md for the live evaluation. "
+              "See expanded_report.md for the current live evaluation. "
+              "Each query has one original FAQ label. A derived FAQ with the same answer "
+              "can count as a miss, so these scores may understate relevant retrieval. "
               "Single-label precision@k is capped at 1/k. No abstention threshold is evaluated.", ""]
     return "\n".join(lines)
 
