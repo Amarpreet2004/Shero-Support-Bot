@@ -7,7 +7,7 @@ python App-Backend/tests/rag_eval/evaluate.py
 python -m unittest discover -s App-Backend/tests -p test_evaluation.py -v
 ~~~
 
-The runner writes [report.md](report.md). The tests check labels, metric math,
+The runner writes [the offline report](results/offline/report.md). The tests check labels, metric math,
 empty queries, exact matching and an initial Recall@3 regression floor of 0.70.
 The baseline labels use original FAQ IDs. An equivalent derived FAQ can count
 as a miss in this report.
@@ -52,8 +52,9 @@ answers and asks Gemini to judge correctness, faithfulness and relevance.
 It also measures retrieval and answer latency. These commands make paid API
 requests where applicable. Use `--limit 2` for a small smoke test.
 
-Running the evaluator writes `live_report.md` and `live_results.json`
-for the selected index. Those outputs describe that run only. The judge uses binary
+Running the evaluator writes `results/live/live_report.md` and
+`results/live/live_results.json` for the selected index. Those outputs describe
+that run only. The judge uses binary
 scores and may be biased because Gemini also generates the answers. Review
 the results manually before making release decisions.
 
@@ -66,10 +67,10 @@ python -m tests.rag_eval.expanded_evaluation
 
 This builds a temporary index from the 81-row FAQ CSV and runs 31 synthetic
 queries through the current retrievers and LangGraph. It writes
-[expanded_report.md](expanded_report.md) and
-[expanded_results.json](expanded_results.json). The API calls may incur cost.
+[the expanded report](results/live/expanded_report.md) and
+[detailed results](results/live/expanded_results.json). The API calls may incur cost.
 The original 50 FAQs remain in the CSV. The 31 added variants copy existing
-answers, with provenance in [faq_expansion.json](faq_expansion.json). Review
+answers, with provenance in [the expansion cases](cases/faq_expansion.json). Review
 these variants before using them in a customer-facing index. The shared
 application index is unchanged and needs re-ingestion if the team approves
 the expanded corpus.

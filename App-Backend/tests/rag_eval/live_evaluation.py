@@ -188,7 +188,9 @@ if __name__ == "__main__":
     parser.add_argument("--index-dir", type=Path, default=CHROMA_DIR, help="FAQ index directory")
     args = parser.parse_args()
     rows = run(args.limit, max(0, args.delay), index_dir=args.index_dir)
-    (HERE / "live_results.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    (HERE / "results" / "live" / "live_results.json").write_text(
+        json.dumps(rows, indent=2), encoding="utf-8"
+    )
     summary = report(rows)
-    (HERE / "live_report.md").write_text(summary, encoding="utf-8")
+    (HERE / "results" / "live" / "live_report.md").write_text(summary, encoding="utf-8")
     print(summary)

@@ -12,7 +12,7 @@ from .live_evaluation import report, run
 
 
 def load_expanded_cases():
-    expansion = json.loads((HERE / "faq_expansion.json").read_text(encoding="utf-8"))
+    expansion = json.loads((HERE / "cases" / "faq_expansion.json").read_text(encoding="utf-8"))
     ids = {doc["faq_id"] for doc in load_faqs()}
     cases = []
     for entry in expansion:
@@ -53,8 +53,12 @@ def main():
     )
     for row in unrouted:
         summary += f"- {row['query']} (route {row.get('route', 'unavailable')})\n"
-    (HERE / "expanded_results.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
-    (HERE / "expanded_report.md").write_text(summary, encoding="utf-8")
+    (HERE / "results" / "live" / "expanded_results.json").write_text(
+        json.dumps(rows, indent=2), encoding="utf-8"
+    )
+    (HERE / "results" / "live" / "expanded_report.md").write_text(
+        summary, encoding="utf-8"
+    )
     print(summary)
 
 
