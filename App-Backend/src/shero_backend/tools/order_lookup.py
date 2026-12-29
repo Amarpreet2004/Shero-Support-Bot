@@ -28,4 +28,3 @@ def lookup_order(
             "product": order.product_name,
             "estimated_delivery_date": order.estimated_delivery_date,
         }
-

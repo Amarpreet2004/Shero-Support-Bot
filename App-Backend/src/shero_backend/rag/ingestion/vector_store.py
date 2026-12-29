@@ -1,14 +1,15 @@
 import chromadb
 from collections import defaultdict
 
-from shero_backend.config.settings import INDEX_DIR, COLLECTION_NAME
+from shero_backend.config.settings import CHROMA_DIR, COLLECTION_NAME
 
 
-def upsert_chunks(chunks, embeddings):
+def upsert_chunks(chunks, embeddings, index_dir=CHROMA_DIR, *, replace=False):
+    """Store FAQ chunks; optionally remove chunks missing from the new CSV."""
     if len(chunks) != len(embeddings):
         raise ValueError("Chunks and embeddings count must match")
 
-    client = chromadb.PersistentClient(path=str(INDEX_DIR))
+    client = chromadb.PersistentClient(path=str(index_dir))
     collection = client.get_or_create_collection(
         name=COLLECTION_NAME,
         embedding_function=None,
@@ -31,6 +32,8 @@ def upsert_chunks(chunks, embeddings):
             "answer": chunk["answer"]
         })
 
+    if replace and not ids:
+        raise ValueError("Cannot replace the FAQ index with an empty dataset")
     if ids:
         collection.upsert(
             ids=ids,
@@ -38,6 +41,11 @@ def upsert_chunks(chunks, embeddings):
             embeddings=embeddings,
             metadatas=metadatas
         )
+
+    if replace:
+        old_ids = set(collection.get(include=[])["ids"]) - set(ids)
+        if old_ids:
+            collection.delete(ids=list(old_ids))
 
     return {
         "collection": collection.name,

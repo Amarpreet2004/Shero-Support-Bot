@@ -1,8 +1,5 @@
 """LLM routing for the support graph."""
-from langchain_google_genai import ChatGoogleGenerativeAI
-
-from shero_backend.agents.llm import extract_text
-from shero_backend.config.settings import GOOGLE_API_KEY, SUPPORT_LLM_MODEL
+from shero_backend.agents.llm import extract_text, get_llm
 from shero_backend.agents.prompts import SYSTEM
 
 
@@ -46,7 +43,7 @@ def supervisor_node(state):
     }
 
     try:
-        ai_msg = ChatGoogleGenerativeAI(model=SUPPORT_LLM_MODEL, google_api_key=GOOGLE_API_KEY).bind_tools(TOOLS).invoke(
+        ai_msg = get_llm().bind_tools(TOOLS).invoke(
             [{"role": "system", "content": SYSTEM}, *state["messages"]]
         )
     except Exception:
