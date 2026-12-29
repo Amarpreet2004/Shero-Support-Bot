@@ -1,4 +1,4 @@
-from sqlalchemy import literal_column, select
+from sqlalchemy import delete, literal_column, select
 from sqlalchemy.orm import Session
 from shero_backend.models.conversation import Conversation, Message
 
@@ -23,3 +23,13 @@ def add_message(db: Session, conversation_id: str, sender: str, content: str, **
 def list_messages(db: Session, conversation_id: str) -> list[Message]:
     tie_breaker = literal_column("messages.rowid") if db.get_bind().dialect.name == "sqlite" else Message.id
     return list(db.scalars(select(Message).where(Message.conversation_id == conversation_id).order_by(Message.created_at, tie_breaker)))
+
+
+def delete_conversation(db: Session, conversation_id: str, customer_id: str) -> bool:
+    conversation = get_conversation(db, conversation_id, customer_id)
+    if conversation is None:
+        return False
+    db.execute(delete(Message).where(Message.conversation_id == conversation_id))
+    db.delete(conversation)
+    db.flush()
+    return True

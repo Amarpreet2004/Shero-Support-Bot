@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import AuthContext, current_user, get_db
 from shero_backend.services.chat_service import handle_message
-from shero_backend.services.conversation_service import get_messages, list_conversations
+from shero_backend.services.conversation_service import (
+    delete_conversation,
+    get_messages,
+    list_conversations,
+)
 
 router = APIRouter(tags=["chat"])
 
@@ -84,3 +88,16 @@ def send_conversation_message(conversation_id: str, request: MessageRequest,
                               db: Annotated[Session, Depends(get_db)]) -> dict:
     """Send a message to an owned conversation and save the RAG answer."""
     return _send(db, auth.user.id, request.message, conversation_id)
+
+
+@router.delete("/conversations/{conversation_id}")
+def remove_conversation(conversation_id: str,
+                        auth: Annotated[AuthContext, Depends(current_user)],
+                        db: Annotated[Session, Depends(get_db)]) -> dict:
+    """Delete an owned conversation and its messages."""
+    try:
+        delete_conversation(db, auth.user.id, conversation_id)
+    except LookupError:
+        raise HTTPException(404, "Conversation not found") from None
+    db.commit()
+    return {"deleted": True, "conversation_id": conversation_id}
