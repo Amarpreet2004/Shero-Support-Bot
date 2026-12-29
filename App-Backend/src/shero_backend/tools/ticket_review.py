@@ -1,47 +1,97 @@
-"""Store a human decision and expose the public ticket status."""
+"""Store human review decisions and expose public ticket status via the repository schema."""
 
-from sqlalchemy import select
+from datetime import UTC, datetime
 
-from shero_backend.tools.create_ticket import get_engine, init_ticket_db, ticket_reviews, tickets
+from sqlalchemy.orm import Session
 
-PUBLIC_TICKET = select(
-    tickets.c.id.label("ticket_id"), tickets.c.status, ticket_reviews.c.public_reply,
-).select_from(tickets.outerjoin(ticket_reviews, tickets.c.id == ticket_reviews.c.ticket_id))
-
-
-def queued_tickets(db_path):
-    if not db_path.exists():
-        return []
-    query = select(
-        tickets.c.id.label("ticket_id"), tickets.c.category, tickets.c.description,
-        tickets.c.contact_channel, tickets.c.order_id, tickets.c.created_at,
-    ).where(tickets.c.status == "queued").order_by(tickets.c.created_at, tickets.c.id)
-    with get_engine(db_path).connect() as connection:
-        return [dict(row) for row in connection.execute(query).mappings()]
+from shero_backend.models.ticket import Ticket
+from shero_backend.repositories import tickets as ticket_repo
+from shero_backend.repositories.database import SessionLocal
 
 
-def get_ticket(ticket_id, db_path):
-    if not db_path.exists():
-        return None
-    with init_ticket_db(db_path).connect() as connection:
-        row = connection.execute(PUBLIC_TICKET.where(tickets.c.id == ticket_id)).mappings().first()
-        return dict(row) if row is not None else None
+def _public_ticket(record: Ticket) -> dict:
+    return {
+        "ticket_id": record.id,
+        "status": record.status,
+        "decision": record.decision,
+        "public_reply": record.public_reply,
+    }
 
 
-def save_review(ticket_id, decision, db_path):
+def _queued_ticket(record: Ticket) -> dict:
+    return {
+        "ticket_id": record.id,
+        "customer_id": record.customer_id,
+        "conversation_id": record.conversation_id,
+        "order_id": record.order_id,
+        "summary": record.summary,
+        "status": record.status,
+        "created_at": record.created_at,
+    }
+
+
+def queued_tickets(
+    *,
+    db: Session | None = None,
+    session_factory=SessionLocal,
+) -> list[dict]:
+    if db is not None:
+        return [_queued_ticket(t) for t in ticket_repo.list_tickets(db, status="queued")]
+
+    with session_factory() as session:
+        return [_queued_ticket(t) for t in ticket_repo.list_tickets(session, status="queued")]
+
+
+def get_ticket(
+    ticket_id: str,
+    *,
+    db: Session | None = None,
+    session_factory=SessionLocal,
+) -> dict | None:
+    if db is not None:
+        record = ticket_repo.get_ticket(db, ticket_id)
+        return _public_ticket(record) if record is not None else None
+
+    with session_factory() as session:
+        record = ticket_repo.get_ticket(session, ticket_id)
+        return _public_ticket(record) if record is not None else None
+
+
+def save_review(
+    ticket_id: str,
+    decision: dict,
+    *,
+    db: Session | None = None,
+    session_factory=SessionLocal,
+) -> dict:
     if decision["status"] not in {"approved", "rejected"}:
         raise ValueError("Invalid review decision.")
-    with init_ticket_db(db_path).begin() as connection:
-        updated = connection.execute(
-            tickets.update()
-            .where(tickets.c.id == ticket_id, tickets.c.status == "queued")
-            .values(status=decision["status"])
-        )
-        if updated.rowcount:
-            connection.execute(ticket_reviews.insert().values(
-                ticket_id=ticket_id, public_reply=decision.get("public_reply"),
-            ))
-        row = connection.execute(PUBLIC_TICKET.where(tickets.c.id == ticket_id)).mappings().first()
-        if row is None:
+
+    def _apply(session: Session) -> dict:
+        record = ticket_repo.get_ticket(session, ticket_id)
+        if record is None:
             raise ValueError("Ticket not found.")
-        return dict(row)
+        if record.status == "queued":
+            now = datetime.now(UTC).replace(tzinfo=None)
+            ticket_repo.update_ticket(
+                session,
+                record,
+                status=decision["status"],
+                decision=decision["status"],
+                public_reply=decision.get("public_reply"),
+                reply_published_at=now if decision.get("public_reply") else None,
+                resolved_at=now,
+            )
+        return _public_ticket(record)
+
+    if db is not None:
+        return _apply(db)
+
+    with session_factory() as session:
+        try:
+            result = _apply(session)
+            session.commit()
+            return result
+        except Exception:
+            session.rollback()
+            raise

@@ -1,129 +1,19 @@
-"""Load the project's seed CSV files into the database."""
-import csv
-import sys
-from datetime import date, datetime
-from decimal import Decimal
+"""Compatibility entry point for the transactional data/scripts ingester."""
+
 from pathlib import Path
+from runpy import run_path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from argon2 import PasswordHasher
-from sqlalchemy.orm import Session
-from shero_backend.config.ids import valid_id
-from shero_backend.config.paths import (
-    DATABASE_PATH, USERS_CSV_PATH, ORDERS_CSV_PATH, CONVERSATIONS_CSV_PATH,
-    MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH,
-)
-from shero_backend.models.conversation import Conversation, Message
-from shero_backend.models.order import Order
-from shero_backend.models.ticket import Ticket
-from shero_backend.models.user import User, UserSession
-from shero_backend.repositories.database import init_db, make_engine
-from shero_backend.services.conversation_summary import summarize_conversation
+_canonical = run_path(str(Path(__file__).resolve().parents[1] / "data" / "scripts" / "ingest_all.py"))
+import_table = _canonical["import_table"]
+import_users = _canonical["import_users"]
+import_orders = _canonical["import_orders"]
+import_conversations = _canonical["import_conversations"]
+import_messages = _canonical["import_messages"]
+import_tickets = _canonical["import_tickets"]
+import_user_sessions = _canonical["import_user_sessions"]
+ingest_all = _canonical["ingest_all"]
 
-
-def import_table(model, path, db_path, id_field="id", prepare=None, dates=()):
-    """Insert new CSV rows; existing IDs are left unchanged."""
-    with Path(path).open(newline="", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-        if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
-            raise ValueError(f"Invalid headers in {path}")
-        rows = list(reader)
-    ids = [row.get(id_field) for row in rows]
-    if not rows or not all(ids) or len(ids) != len(set(ids)):
-        raise ValueError(f"Missing or duplicate {id_field} in {path}")
-
-    engine = make_engine(db_path)
-    try:
-        init_db(engine)
-        with Session(engine) as db, db.begin():
-            count = 0
-            for row in rows:
-                if None in row or any(value is None for value in row.values()):
-                    raise ValueError(f"Invalid row in {path}")
-                if db.get(model, row[id_field]) is not None:
-                    continue
-                row = {key: value if value != "" else None for key, value in row.items()}
-                for field in dates:
-                    if row.get(field):
-                        row[field] = datetime.fromisoformat(row[field])
-                        if row[field].tzinfo is not None:
-                            raise ValueError("Use UTC timestamps without a timezone")
-                if prepare:
-                    prepare(row, db)
-                db.add(model(**row))
-                db.flush()
-                count += 1
-            return count
-    finally:
-        engine.dispose()
-
-
-def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH):
-    hasher = PasswordHasher()
-    def prepare(row, db):
-        row["id"] = row["id"].strip()
-        row["email"] = row["email"].strip().lower()
-        row["role"] = row["role"].strip().lower()
-        active = (row["is_active"] or "").strip().lower()
-        if not valid_id(row["id"], "usr") or row["role"] not in {"customer", "reviewer", "admin"} or active not in {"true", "false"}:
-            raise ValueError("Invalid user ID, role, or active status")
-        if not row.get("password") or not row.get("name") or not row["email"]:
-            raise ValueError("Missing user name, email, or password")
-        row["password_hash"] = hasher.hash(row.pop("password"))
-        row["is_active"] = active == "true"
-    return import_table(User, input_path, db_path, prepare=prepare)
-
-
-def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH):
-    def prepare(row, db):
-        if row.get("customer_id") and not valid_id(row["customer_id"], "usr"):
-            raise ValueError("Invalid customer ID")
-        for field in ("order_date", "dispatched_date", "estimated_delivery_date", "delivered_date"):
-            if row.get(field): date.fromisoformat(row[field])
-        row["quantity"] = int(row["quantity"])
-        row["unit_price"] = Decimal(row["unit_price"])
-        row["order_total"] = Decimal(row["order_total"])
-        if (not row["unit_price"].is_finite() or not row["order_total"].is_finite() or
-                row["quantity"] <= 0 or row["unit_price"] < 0 or
-                row["order_total"] != row["quantity"] * row["unit_price"] or
-                any(value >= Decimal("10000000000") or value.normalize().as_tuple().exponent < -2
-                    for value in (row["unit_price"], row["order_total"]))):
-            raise ValueError("Invalid order quantity, price, or total")
-    return import_table(Order, input_path, db_path, id_field="order_id", prepare=prepare)
-
-
-def import_conversations(input_path=CONVERSATIONS_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(Conversation, input_path, db_path, dates=("created_at",))
-
-
-def import_messages(input_path=MESSAGES_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(Message, input_path, db_path, dates=("created_at",))
-
-
-def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH):
-    def prepare(row, db):
-        conversation = db.get(Conversation, row["conversation_id"])
-        if not conversation or conversation.customer_id != row["customer_id"]:
-            raise ValueError("Ticket conversation does not belong to customer")
-        if row.get("order_id"):
-            order = db.get(Order, row["order_id"])
-            if not order or order.customer_id != row["customer_id"]:
-                raise ValueError("Ticket order does not belong to customer")
-        if row.get("assigned_reviewer_id"):
-            reviewer = db.get(User, row["assigned_reviewer_id"])
-            if not reviewer or reviewer.role not in {"reviewer", "admin"}:
-                raise ValueError("Ticket assignee must be a reviewer or admin")
-        row["summary"] = summarize_conversation(db, conversation.id, row["customer_id"])
-    return import_table(Ticket, input_path, db_path, prepare=prepare, dates=("reply_published_at",))
-
-
-def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PATH):
-    return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"))
 
 if __name__ == "__main__":
-    print("Users:", import_users())
-    print("Orders:", import_orders())
-    print("Conversations:", import_conversations())
-    print("Messages:", import_messages())
-    print("Tickets:", import_tickets())
-    print("User sessions:", import_user_sessions())
+    for name, count in ingest_all().items():
+        print(f"{name}: {count}")

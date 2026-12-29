@@ -6,8 +6,8 @@ from shero_backend.repositories import conversations
 
 def _validate_customer(db: Session, customer_id: str) -> User:
     user = db.get(User, customer_id)
-    if not user or not user.is_active or user.role != "customer":
-        raise PermissionError("Active customer required")
+    if not user or not user.is_active or user.role not in {"user", "customer"}:
+        raise PermissionError("Active user required")
     return user
 
 

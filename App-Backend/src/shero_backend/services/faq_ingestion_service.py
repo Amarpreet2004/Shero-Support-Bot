@@ -1,7 +1,7 @@
 """Coordinate admin-only FAQ ingestion and activation."""
 from sqlalchemy.orm import Session
 
-from shero_backend.config.paths import INDEX_DIR
+from shero_backend.config.settings import INDEX_DIR
 from shero_backend.models.user import User
 from shero_backend.rag.ingestion import index_store
 from shero_backend.rag.ingestion.chunking import chunk_faq

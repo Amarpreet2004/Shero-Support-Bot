@@ -1,17 +1,15 @@
 """Search approved FAQ articles in Chroma using Gemini embeddings."""
 
-import os
-
 import chromadb
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
-from shero_backend.config.paths import BACKEND_DIR
-
-DATA = BACKEND_DIR / "data"
-CHROMA_DIR = DATA / "chroma"
-COLLECTION_NAME = "shero-faq-gemini"
-EMBEDDING_MODEL = "models/gemini-embedding-001"
-MIN_SIMILARITY = 0.40
+from shero_backend.config.settings import (
+    CHROMA_DIR,
+    COLLECTION_NAME,
+    EMBEDDING_MODEL,
+    GOOGLE_API_KEY,
+    SEMANTIC_THRESHOLD as MIN_SIMILARITY,
+)
 
 
 def search_faq(query: str, top_k: int = 5) -> dict:
@@ -32,16 +30,8 @@ def search_faq(query: str, top_k: int = 5) -> dict:
     if collection.count() == 0:
         return miss
 
-    api_key = (
-        os.getenv("GOOGLE_API_KEY", "").strip()
-        or os.getenv("SUPPORT_LLM_API_KEY", "").strip()
-    )
-    if not api_key:
-        raise ValueError("Missing Google API key for Gemini embeddings.")
-
     embeddings = GoogleGenerativeAIEmbeddings(
-        model=EMBEDDING_MODEL,
-        google_api_key=api_key,
+        model=EMBEDDING_MODEL, google_api_key=GOOGLE_API_KEY
     )
     query_vector = embeddings.embed_query(query)
 

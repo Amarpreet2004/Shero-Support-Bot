@@ -1,4 +1,5 @@
 """Customer chat orchestration with caller-controlled transactions."""
+import json
 from typing import Callable
 from sqlalchemy.orm import Session
 from shero_backend.repositories import conversations
@@ -37,5 +38,5 @@ def handle_message(db: Session, customer_id: str, message: str, conversation_id:
     conversations.add_message(db, conversation.id, "customer", message)
     conversations.add_message(db, conversation.id, "assistant", result["answer"],
                               source_type="faq" if sources else None,
-                              source_reference=sources[0] if sources else None)
+                              source_reference=json.dumps(sources) if sources else None)
     return {"conversation_id": conversation.id, "answer": result["answer"], "sources": sources}

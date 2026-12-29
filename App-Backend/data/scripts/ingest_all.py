@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 from shero_backend.config.ids import valid_id
-from shero_backend.config.paths import (
+from shero_backend.config.settings import (
     DATABASE_PATH, USERS_CSV_PATH, ORDERS_CSV_PATH, CONVERSATIONS_CSV_PATH,
     MESSAGES_CSV_PATH, TICKETS_CSV_PATH, USER_SESSIONS_CSV_PATH,
 )
@@ -63,13 +63,15 @@ def import_table(model, path, db_path, id_field="id", prepare=None, dates=(), se
 
 
 def import_users(input_path=USERS_CSV_PATH, db_path=DATABASE_PATH, session=None):
+    """Import demo users with salted Argon2 password hashes."""
     hasher = PasswordHasher()
     def prepare(row, db):
+        """Validate and normalize one CSV user before insertion."""
         row["id"] = row["id"].strip()
         row["email"] = row["email"].strip().lower()
         row["role"] = row["role"].strip().lower()
         active = (row["is_active"] or "").strip().lower()
-        if not valid_id(row["id"], "usr") or row["role"] not in {"customer", "reviewer", "admin"} or active not in {"true", "false"}:
+        if not valid_id(row["id"], "usr") or row["role"] not in {"user", "customer", "reviewer"} or active not in {"true", "false"}:
             raise ValueError("Invalid user ID, role, or active status")
         if not row.get("password") or not row.get("name") or not row["email"]:
             raise ValueError("Missing user name, email, or password")
@@ -122,9 +124,11 @@ def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH, session=N
 
 
 def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PATH, session=None):
+    """Import the demo session rows; live sessions are created by login."""
     return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"), session=session)
 
 def ingest_all(db_path=DATABASE_PATH):
+    """Load all demo data in one transaction and initialize auth tables."""
     engine = make_engine(db_path)
     try:
         init_db(engine)

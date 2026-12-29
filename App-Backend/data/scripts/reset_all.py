@@ -4,14 +4,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
-from shero_backend.config.paths import DATABASE_PATH
+from shero_backend.config.settings import DATABASE_PATH
 
 
-def main():
-    # SQLite may leave these sidecars after an unclean shutdown. Do not run while
-    # another process has the database open.
-    
-    paths = [DATABASE_PATH, *(Path(f"{DATABASE_PATH}{suffix}") for suffix in ("-wal", "-shm", "-journal"))]
+def reset_all(db_path=DATABASE_PATH):
+    """Remove the app database, including users, sessions, and blacklist."""
+    # Stop the app first so SQLite has closed the database and sidecar files.
+    db_path = Path(db_path)
+    paths = [db_path, *(Path(f"{db_path}{suffix}") for suffix in ("-wal", "-shm", "-journal"))]
     removed = False
     for path in paths:
         try:
@@ -21,8 +21,13 @@ def main():
         print(f"Removed {path}")
         removed = True
     if not removed:
-        print(f"Database does not exist: {DATABASE_PATH}")
-    print("Database reset complete. Initialize the schema before using the app.")
+        print(f"Database does not exist: {db_path}")
+    print("Database reset complete. Run ingest_all.py or start the app to recreate the schema.")
+
+
+def main():
+    """Reset the configured application database from the command line."""
+    reset_all()
 
 
 if __name__ == "__main__":
