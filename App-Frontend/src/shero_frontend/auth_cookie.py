@@ -72,7 +72,4 @@ def load_refresh_cookie() -> dict[str, str] | None:
 
 def clear_refresh_cookie() -> None:
     cookie_manager = get_cookie_manager()
-    try:
-        cookie_manager.delete(COOKIE_NAME, key="shero_del_auth_cookie")
-    except KeyError:
-        cookie_manager.set(COOKIE_NAME, "", max_age=0, key="shero_del_auth_cookie")
+    cookie_manager.set(COOKIE_NAME, "", max_age=0, key="shero_del_auth_cookie")
