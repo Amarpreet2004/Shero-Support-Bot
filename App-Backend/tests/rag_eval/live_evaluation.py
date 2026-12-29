@@ -4,14 +4,15 @@ import argparse
 import json
 import time
 
-from langchain_core.runnables import RunnableLambda
+from langgraph.checkpoint.memory import MemorySaver
 
+from shero_backend.agents.graph import build_chat_graph, thread_config
 from shero_backend.agents.llm import extract_text
+from shero_backend.config.genai import get_llm
 from shero_backend.rag.ingestion.index_store import active_index_dir
 from shero_backend.rag.retrieval.hybrid_retriever import hybrid_search
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
 from shero_backend.rag.retrieval.semantic_retriever import semantic_search
-from shero_backend.services.faq_service import _get_llm, answer_faq
 
 from .evaluate import HERE, load_cases, load_faqs, metrics
 
@@ -49,7 +50,8 @@ def run(limit=None, delay=1.0, cases=None):
         raise SystemExit("Activate an FAQ index before running live evaluation.")
     documents = {doc["faq_id"]: doc for doc in load_faqs()}
     cases = (load_cases() if cases is None else cases)[:limit]
-    model = _get_llm()
+    model = get_llm()
+    graph = build_chat_graph(MemorySaver(), start_review=lambda _ticket_id: None)
     rows = []
     for number, case in enumerate(cases, 1):
         query = case["query"]
@@ -71,26 +73,24 @@ def run(limit=None, delay=1.0, cases=None):
                 row["errors"].append(f"{name}: {type(exc).__name__}")
             time.sleep(delay)
 
-        # The service can fall back to the stored answer if generation fails.
-        generated = []
-
-        def generate(prompt):
-            response = model.invoke(prompt)
-            generated.append(True)
-            return response
-
         try:
-            answer, seconds = timed(answer_faq, query, llm=RunnableLambda(generate))
-            row["answer"] = answer["answer"]
+            result, seconds = timed(
+                graph.invoke,
+                {"messages": [{"role": "user", "content": query}]},
+                config=thread_config(f"rag-eval-{number}"),
+            )
+            answer = result["reply"]
+            sources = [match["article_id"] for match in (result.get("tool_result") or {}).get("matches", [])]
+            row["answer"] = answer
             row["answer_seconds"] = seconds
-            row["sources"] = answer["sources"]
-            row["generated"] = bool(generated)
-            if generated:
-                context = [documents[doc_id]["answer"] for doc_id in answer["sources"]
+            row["sources"] = sources
+            row["generated"] = True
+            if sources:
+                context = [documents[doc_id]["answer"] for doc_id in sources
                            if doc_id in documents]
                 expected = [documents[doc_id]["answer"] for doc_id in case["relevant"]]
                 time.sleep(delay)
-                row["scores"] = judge_answer(model, query, answer["answer"], expected, context)
+                row["scores"] = judge_answer(model, query, answer, expected, context)
         except Exception as exc:
             row["errors"].append(f"answer/judge: {type(exc).__name__}")
         rows.append(row)

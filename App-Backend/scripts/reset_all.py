@@ -22,7 +22,7 @@ def main(db_path=DATABASE_PATH):
         removed = True
     if not removed:
         print(f"Database does not exist: {db_path}")
-    print("Database reset complete. Run ingest_all.py or start the app to recreate the schema.")
+    print("Database reset complete. Run ingest_all.py to reload seed data and initialize the schema.")
 
 
 if __name__ == "__main__":
