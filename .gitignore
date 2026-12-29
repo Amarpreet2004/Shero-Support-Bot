@@ -50,6 +50,9 @@ htmlcov/
 tmp/
 temp/
 
+# Editor / IDE
+.vscode/
+
 # Local test server
 graph_test_api.py
 # App-Backend/src/shero_backend/agents/graph.py
