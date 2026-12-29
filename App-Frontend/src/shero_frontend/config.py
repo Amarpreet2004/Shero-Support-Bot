@@ -9,15 +9,18 @@ load_dotenv(ROOT_DIR / ".env")
 
 API_BASE_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 TOP_K = int(os.getenv("TOP_K", "5"))
+COOKIE_SECRET_KEY = os.getenv("COOKIE_SECRET_KEY", "").strip()
+COOKIE_NAME = "shero_auth_refresh"
 
 ROLE_LABELS = {
-    "claims_officer": "Claims Officer",
-    "claims_reviewer": "Claims Reviewer",
+    "user": "Customer",
+    "customer": "Customer",
+    "reviewer": "Reviewer",
+    "admin": "Admin",
 }
 
-ROLE_ACCESS_LEVELS = {
-    "claims_officer": ["shared", "claims_officer", "officer"],
-    "claims_reviewer": ["shared", "claims_officer", "claims_reviewer", "officer", "reviewer"],
+PORTAL_LABELS = {
+    "customer": "Customer",
+    "admin": "Admin",
+    "reviewer": "Reviewer",
 }
-
-SOURCE_TYPES = ["policy", "sop", "historical_claim"]

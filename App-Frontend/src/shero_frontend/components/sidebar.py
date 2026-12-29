@@ -1,73 +1,10 @@
-from typing import Literal
-
 import streamlit as st
 
-from shero_frontend.api_client import check_health, delete_thread, list_threads
+from shero_frontend.api_client import check_health, logout_user
+from shero_frontend.config import ROLE_LABELS
 
 
-def render_thread_list_styles() -> None:
-    st.html(
-        """
-        <style>
-        [class*="st-key-thread_row_"] {
-            border-radius: 0.5rem;
-            padding: 0 0.25rem;
-            margin-bottom: 0.25rem;
-            transition: background-color 0.15s ease;
-        }
-        [class*="st-key-thread_row_"]:hover {
-            background-color: rgba(255, 255, 255, 0.06);
-        }
-        [class*="st-key-thread_row_active_"] {
-            background-color: rgba(255, 255, 255, 0.08);
-        }
-        [class*="st-key-open_"] button,
-        [class*="st-key-open_"] button:hover,
-        [class*="st-key-open_"] button:focus,
-        [class*="st-key-open_"] button:active {
-            background: transparent;
-            border: none;
-            color: inherit;
-            justify-content: flex-start;
-            text-align: left;
-            padding-left: 0.625rem;
-            overflow: hidden;
-        }
-        [class*="st-key-open_"] button > div {
-            justify-content: flex-start;
-            text-align: left;
-            min-width: 0;
-            max-width: 100%;
-            overflow: hidden;
-        }
-        [class*="st-key-open_"] button p {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-            font-size: 0.95rem;
-        }
-        [class*="st-key-del_"] {
-            opacity: 0;
-            transition: opacity 0.15s ease;
-        }
-        [class*="st-key-thread_row_"]:hover [class*="st-key-del_"],
-        [class*="st-key-thread_row_"]:focus-within [class*="st-key-del_"] {
-            opacity: 1;
-        }
-        [class*="st-key-del_"] button,
-        [class*="st-key-del_"] button:hover,
-        [class*="st-key-del_"] button:focus,
-        [class*="st-key-del_"] button:active {
-            background: transparent;
-            border: none;
-            color: inherit;
-        }
-        </style>
-        """
-    )
-
-
-@st.fragment(run_every="1s")
+@st.fragment(run_every="10s")
 def render_health_status() -> None:
     health = check_health()
     if health.get("ok") and health.get("status") == "ok":
@@ -78,143 +15,35 @@ def render_health_status() -> None:
         st.error("Server: Offline")
 
 
-def select_thread(thread_id: str, mode: str) -> None:
-    st.session_state["active_thread_id"] = thread_id
-    st.session_state["active_view"] = mode
+def _clear_auth_session() -> None:
+    st.session_state["portal"] = ""
+    st.session_state["access_token"] = ""
+    st.session_state["refresh_token"] = ""
+    st.session_state["user"] = {}
+    st.session_state["active_view"] = "login"
+    st.session_state["active_conversation_id"] = ""
 
 
-def open_new_view(view: str) -> None:
-    st.session_state["active_thread_id"] = ""
-    st.session_state["active_view"] = view
+@st.fragment
+def render_user_footer() -> None:
+    user = st.session_state.get("user", {})
+    portal = str(st.session_state.get("portal", "customer"))
+    display_name = str(user.get("user_name", "User"))
+    role_key = str(user.get("role", portal))
+    role_label = ROLE_LABELS.get(role_key, role_key.capitalize())
+
+    st.divider()
+    st.caption(f"Signed in as **{display_name}** ({role_label})")
+    if st.button("Logout", icon=":material/logout:", use_container_width=True, key="sidebar_logout"):
+        token = str(st.session_state.get("access_token", ""))
+        if token:
+            logout_user(access_token=token, portal=portal)
+        st.session_state["_pending_clear_cookie"] = True
+        _clear_auth_session()
+        st.rerun()
 
 
-def set_active_view(view: str) -> None:
-    st.session_state["active_view"] = view
-
-
-def delete_thread_action(thread_id: str, role: str) -> None:
-    active_thread_id = st.session_state.get("active_thread_id", "")
-    delete_thread(thread_id, role=role)
-    if thread_id == active_thread_id:
-        list_res = list_threads(role=role, limit=1)
-        remaining = list_res.get("threads", [])
-        if list_res.get("ok") and remaining:
-            st.session_state["active_thread_id"] = remaining[0]["thread_id"]
-            st.session_state["active_view"] = remaining[0]["mode"]
-        else:
-            st.session_state["active_thread_id"] = ""
-            st.session_state["active_view"] = "chat"
-
-
-def render_thread_rows(
-    items: list[dict[str, object]],
-    active_thread_id: str,
-    active_view: str,
-    role: str,
-) -> None:
-    for item in items:
-        tid = str(item["thread_id"])
-        mode = str(item["mode"])
-        title = str(item["title"])
-
-        is_active = tid == active_thread_id and active_view not in ("review_audit", "evaluation")
-        row_key = f"thread_row_{tid}"
-        if is_active:
-            row_key = f"thread_row_active_{tid}"
-
-        with st.container(key=row_key):
-            col_open, col_del = st.columns([5, 1], vertical_alignment="center")
-            col_open.button(
-                title,
-                key=f"open_{tid}",
-                width="stretch",
-                type="tertiary",
-                on_click=select_thread,
-                args=(tid, mode),
-            )
-            col_del.button(
-                "",
-                icon=":material/close:",
-                key=f"del_{tid}",
-                width="stretch",
-                type="tertiary",
-                on_click=delete_thread_action,
-                args=(tid, role),
-            )
-
-
-def render_threads_list(role: str) -> None:
-    active_view = str(st.session_state.get("active_view", "chat"))
-    active_thread_id = str(st.session_state.get("active_thread_id", ""))
-    list_res = list_threads(role=role, limit=30)
-
-    with st.container(gap=None):
-        if not list_res.get("ok"):
-            st.caption("Unable to load threads.")
-            return
-
-        threads = list_res.get("threads", [])
-        if not threads:
-            st.caption("No saved threads yet.")
-            return
-
-        assessment_threads: list[dict[str, object]] = []
-        chat_threads: list[dict[str, object]] = []
-        for item in threads:
-            if str(item.get("mode", "")) == "assessment":
-                assessment_threads.append(item)
-            else:
-                chat_threads.append(item)
-
-        render_thread_list_styles()
-        st.html(
-            '<div style="font-size: 0.95rem; font-weight: 600; padding: 0.5rem 0.875rem 0.3rem 0.875rem;">Recents</div>'
-        )
-        if chat_threads:
-            render_thread_rows(chat_threads, active_thread_id, active_view, role)
-        if chat_threads and assessment_threads:
-            st.html(
-                '<div style="height: 3px; margin: 0.65rem 0.25rem; '
-                'background-image: radial-gradient(circle, rgba(160, 160, 160, 0.55) 1.5px, transparent 1.5px); '
-                'background-size: 10px 3px; background-repeat: repeat-x;"></div>'
-            )
-        if assessment_threads:
-            render_thread_rows(assessment_threads, active_thread_id, active_view, role)
-
-
-def nav_button_type(active_view: str, target_view: str) -> Literal["primary", "secondary"]:
-    if active_view == target_view:
-        return "primary"
-    return "secondary"
-
-
-def render_sidebar() -> str:
-    active_view = str(st.session_state.get("active_view", "chat"))
-    role = str(st.session_state.get("active_role", "claims_officer"))
+def render_sidebar() -> None:
     with st.sidebar:
-        st.button(
-            "New Chat",
-            icon=":material/chat:",
-            width="stretch",
-            type=nav_button_type(active_view, "chat"),
-            key="nav_chat",
-            on_click=open_new_view,
-            args=("chat",),
-        )
-
-        render_threads_list(role=role)
-
-        st.html('<hr style="border: none; border-top: 1px solid rgba(128, 128, 128, 0.25); margin: 0.35rem 0;" />')
-        st.button(
-            "Evaluation",
-            icon=":material/analytics:",
-            width="stretch",
-            type=nav_button_type(active_view, "evaluation"),
-            key="nav_evaluation",
-            on_click=set_active_view,
-            args=("evaluation",),
-        )
-
+        render_user_footer()
         render_health_status()
-
-    return role
