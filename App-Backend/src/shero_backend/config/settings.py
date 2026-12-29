@@ -7,10 +7,10 @@ from pathlib import Path
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 PROJECT_DIR = BACKEND_DIR.parent
 DATA_DIR = BACKEND_DIR / "data"
-INDEX_DIR = DATA_DIR / "faq_index"
-CHROMA_DIR = INDEX_DIR
+CHROMA_DIR = DATA_DIR / "faq_index"
+
 DATABASE_PATH = DATA_DIR / "shero_support.db"
-LEGACY_ORDERS_DATABASE_PATH = DATA_DIR / "orders.db"
+
 ENV_PATH = PROJECT_DIR / ".env"
 KNOWLEDGE_BASE_DIR = DATA_DIR / "knowledge_base"
 USERS_CSV_PATH = KNOWLEDGE_BASE_DIR / "users.csv"

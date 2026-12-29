@@ -1,10 +1,19 @@
 # Backend quick start
 
-From the repository root, run:
+See the [project README](../README.md) for prerequisites, configuration and database preparation. From the repository root, after setup:
+
+### Windows PowerShell
 
 ```powershell
-python -m pip install -e .
-uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
+```
+
+### Bash (Linux/macOS)
+
+```bash
+source .venv/bin/activate
+python -m uvicorn shero_backend.api.main:app --app-dir App-Backend/src --reload
 ```
 
 The API creates the database table at startup and exposes `GET /health`,
@@ -49,7 +58,7 @@ it when logout succeeds. The server stores only its SHA-256 hash in
 The five demo accounts in `data/knowledge_base/users.csv` retain their existing
 IDs: `user1`, `user2`, `user3` have role `user`, and `reviewer1`, `reviewer2`
 have role `reviewer`. Their demo passwords equal their user names. Load the
-SQLite demo database with `python App-Backend/data/scripts/ingest_all.py`.
+SQLite demo database with `python App-Backend/scripts/ingest_all.py`.
 
 ## Chat and conversations
 
@@ -98,44 +107,39 @@ Existing seeded tickets have no earlier audit history.
 
 ## FAQ index ingestion
 
-Send a UTF-8 FAQ CSV to `POST /admin/faq-index` with `Content-Type: text/csv`:
+Send a UTF-8 FAQ CSV to `POST /admin/faq-index` with `Content-Type: text/csv` and an admin bearer token:
 
 ```powershell
-curl.exe -X POST -H "Authorization: Bearer <admin-access-token>" -H "Content-Type: text/csv" --data-binary "@faq.csv" http://127.0.0.1:8000/admin/faq-index
+curl.exe -X POST -H "Authorization: Bearer <admin-access-token>" -H "Content-Type: text/csv" --data-binary "@App-Backend/data/knowledge_base/faq.csv" http://127.0.0.1:8000/admin/faq-index
 ```
 
-The CSV needs unique `faq_id` values
-and nonempty `faq_id`, `question`, and `answer` columns. The response contains a
-job ID. `GET /admin/faq-index/jobs/{id}` reports validation, indexing, and
-errors. When its status is `ready`, call
-`POST /admin/faq-index/jobs/{id}/activate` to make that index available to
-chat. A failed candidate leaves the current active index unchanged. Building
-uses the configured Google embedding API key and runs as an in-process
-background task.
+The CSV needs unique, nonempty `faq_id` and `question` values, and nonempty `answer` values. The request validates the CSV, creates embeddings, and updates the shared Chroma collection directly. It returns counts when finished; there are no jobs or activation step. A new successful upload replaces the previously indexed FAQ contents. An existing job-based index is not automatically imported into the shared collection; upload the CSV again. Generating embeddings requires `GOOGLE_API_KEY`.
 
 ## Support database scripts
 
 From the repository root, use the transactional ingestion script:
 
 ```powershell
-python App-Backend/data/scripts/ingest_all.py
+python App-Backend/scripts/ingest_all.py
 ```
 
 To delete that database, stop all processes using it and run:
 
 ```powershell
-python App-Backend/data/scripts/reset_all.py
+python App-Backend/scripts/reset_all.py
 ```
 
-These scripts target `App-Backend/data/shero_support.db`. The current API uses
-the separate legacy `App-Backend/data/orders.db`; the reset script does not
-remove it, and ingestion does not populate it. The alternative entry points in
-`App-Backend/scripts` call the same scripts, so both paths use one transaction.
+These scripts target `App-Backend/data/shero_support.db`. The current order API also uses this database.
 Ingestion initializes users, sessions, and the token blacklist. It seeds users
 and reviewers from CSV; the admin account is created from `.env` credentials
 on first admin login. Reset removes the whole application database, including
 sessions and blacklisted tokens.
 
-FAQ services read the repository-root `.env` file. An active FAQ index must be
-built and activated before retrieval; generating embeddings requires a Gemini
+FAQ services read the repository-root `.env` file. A FAQ CSV must be ingested before retrieval; generating embeddings requires a Gemini
 API key.
+
+## Database timestamp timezone
+
+The backend stores application database timestamps as naive UTC. JWT claims and seed CSV timestamps also use UTC.
+
+Recreate or separately migrate databases containing timestamps stored in IST before using this version; old and new values otherwise have no timezone marker to distinguish them. Stop all backend processes before resetting or recreating a database.
