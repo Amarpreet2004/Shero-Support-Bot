@@ -1,3 +1,4 @@
+import threading
 from typing import Any
 
 import streamlit as st
@@ -6,13 +7,111 @@ from shero_frontend.api_client import (
     create_ticket,
     get_conversation_messages,
     list_conversations,
-    send_chat_message,
+    stream_chat_message,
 )
+from shero_frontend.cache import get_chat_executor
 from shero_frontend.helpers import (
     record_correlation_id,
     render_api_error,
     render_header_title,
 )
+
+
+def _resolve_future_result(future: Any) -> dict[str, Any]:
+    try:
+        return dict(future.result())
+    except Exception:
+        return {
+            "ok": False,
+            "error_code": "QUERY_ERROR",
+            "message": "Something went wrong while processing your message.",
+        }
+
+
+def _run_streaming_chat_job(
+    access_token: str,
+    message: str,
+    conversation_id: str | None,
+    steps: list[dict[str, str]],
+    steps_lock: threading.Lock,
+) -> dict[str, Any]:
+    final_response: dict[str, Any] | None = None
+    for event in stream_chat_message(
+        access_token=access_token,
+        message=message,
+        conversation_id=conversation_id,
+    ):
+        event_name = str(event.get("event", ""))
+        if event_name == "step":
+            step_entry = {
+                "label": str(event.get("label", "Working")),
+                "detail": str(event.get("detail", "")),
+            }
+            with steps_lock:
+                steps.append(step_entry)
+        elif event_name == "failed":
+            return {
+                "ok": False,
+                "error_code": str(event.get("error_code", "ERROR")),
+                "message": str(event.get("error", "Request failed")),
+                "correlation_id": str(event.get("correlation_id", "")),
+            }
+        elif event_name == "completed":
+            final_response = {
+                "ok": True,
+                "conversation_id": str(event.get("conversation_id", "")),
+                "answer": str(event.get("answer", "")),
+                "sources": event.get("sources", []),
+                "correlation_id": str(event.get("correlation_id", "")),
+            }
+
+    if final_response is not None:
+        return final_response
+    return {
+        "ok": False,
+        "error_code": "STREAM_ERROR",
+        "message": "Response stream ended before completion.",
+    }
+
+
+def _render_thinking_steps(steps: list[dict[str, str]]) -> None:
+    thinking = st.status(":shimmer[Thinking]", type="compact", expanded=True)
+    for idx, step in enumerate(steps):
+        step_state = "complete"
+        if idx == len(steps) - 1:
+            step_state = "running"
+        step_box = thinking.status(step["label"], type="step", state=step_state)
+        if step.get("detail"):
+            step_box.markdown(step["detail"])
+
+
+@st.fragment(run_every="0.3s")
+def _poll_pending_chat() -> None:
+    pending_job = st.session_state.get("pending_chat_job")
+    if not pending_job:
+        return
+
+    future = pending_job["future"]
+    if not future.done():
+        with pending_job["steps_lock"]:
+            current_steps = list(pending_job["steps"])
+        with st.chat_message("assistant"):
+            _render_thinking_steps(current_steps)
+        return
+
+    st.session_state.pop("pending_chat_job", None)
+    reply = _resolve_future_result(future)
+    record_correlation_id(reply)
+    if not reply.get("ok"):
+        st.session_state["pending_chat_error"] = reply
+        st.rerun(scope="app")
+        return
+
+    new_conversation_id = str(reply.get("conversation_id", ""))
+    previous_conversation_id = str(pending_job.get("conversation_id", ""))
+    if new_conversation_id and new_conversation_id != previous_conversation_id:
+        st.session_state["active_conversation_id"] = new_conversation_id
+    st.rerun(scope="app")
 
 
 def _inject_chat_styles() -> None:
@@ -94,6 +193,23 @@ def _render_history(messages: list[dict[str, Any]]) -> None:
         content = str(msg.get("content", ""))
         sources = msg.get("sources", [])
         with st.chat_message(role):
+            if role == "assistant":
+                saved_steps = msg.get("steps", [])
+                if saved_steps:
+                    seconds = int(msg.get("seconds", 0))
+                    unit = "seconds"
+                    if seconds == 1:
+                        unit = "second"
+                    thinking = st.status(
+                        f"Thought for {seconds} {unit}",
+                        type="compact",
+                        state="complete",
+                        expanded=False,
+                    )
+                    for step in saved_steps:
+                        step_box = thinking.status(step["label"], type="step", state="complete")
+                        if step.get("detail"):
+                            step_box.markdown(step["detail"])
             st.markdown(content)
             if role == "assistant" and isinstance(sources, list):
                 _render_sources(sources)
@@ -137,12 +253,22 @@ def render_chat_view() -> None:
         else:
             render_api_error(response, "Failed to load conversation messages")
 
+    pending_error = st.session_state.pop("pending_chat_error", None)
+    if isinstance(pending_error, dict):
+        render_api_error(pending_error, "Failed to send message")
+
     placeholder_text = "Ask about orders, returns, refunds, or FAQs..."
+    pending_job = st.session_state.get("pending_chat_job")
+    has_activity = bool(messages) or bool(pending_job)
     prompt: str | None = None
-    if not messages:
+    if not has_activity:
         prompt = _render_empty_state(placeholder_text)
     else:
         _render_history(messages)
+        if pending_job:
+            with st.chat_message("user"):
+                st.markdown(str(pending_job.get("prompt", "")))
+            _poll_pending_chat()
         if conversation_id:
             with st.bottom:
                 if st.button(
@@ -151,23 +277,24 @@ def render_chat_view() -> None:
                     key="escalate_chat_btn",
                 ):
                     _open_escalate_dialog(access_token, conversation_id)
-        prompt = st.chat_input(placeholder_text)
+        prompt = st.chat_input(placeholder_text, disabled=bool(pending_job))
 
-    if not prompt:
-        return
-
-    with st.spinner("Thinking..."):
-        reply = send_chat_message(
+    if prompt:
+        steps: list[dict[str, str]] = []
+        steps_lock = threading.Lock()
+        future = get_chat_executor().submit(
+            _run_streaming_chat_job,
             access_token=access_token,
             message=prompt,
             conversation_id=conversation_id or None,
+            steps=steps,
+            steps_lock=steps_lock,
         )
-    record_correlation_id(reply)
-    if not reply.get("ok"):
-        render_api_error(reply, "Failed to send message")
-        return
-
-    new_conversation_id = str(reply.get("conversation_id", ""))
-    if new_conversation_id and new_conversation_id != conversation_id:
-        st.session_state["active_conversation_id"] = new_conversation_id
-    st.rerun()
+        st.session_state["pending_chat_job"] = {
+            "prompt": prompt,
+            "conversation_id": conversation_id,
+            "future": future,
+            "steps": steps,
+            "steps_lock": steps_lock,
+        }
+        st.rerun()

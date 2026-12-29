@@ -1,3 +1,4 @@
+import json
 import threading
 from typing import Any
 from urllib.parse import quote
@@ -251,6 +252,53 @@ def delete_conversation(
         headers=_build_bearer_headers(access_token),
         connection_error_message=f"Cannot reach backend at {base_url}",
     )
+
+
+def stream_chat_message(
+    access_token: str,
+    message: str,
+    conversation_id: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 120.0,
+):
+    payload: dict[str, Any] = {"message": message, "stream": True}
+    if conversation_id:
+        payload["conversation_id"] = conversation_id
+    try:
+        client = _get_client(base_url, timeout)
+        with client.stream(
+            "POST",
+            "/chat",
+            headers=_build_bearer_headers(access_token),
+            json=payload,
+        ) as response:
+            correlation_id = response.headers.get("X-Correlation-Id", "")
+            if response.status_code >= 400:
+                body = response.read().decode("utf-8", errors="replace")
+                yield {
+                    "event": "failed",
+                    "error_code": f"HTTP_{response.status_code}",
+                    "error": body or "Request failed",
+                    "correlation_id": correlation_id,
+                }
+                return
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(event, dict):
+                    if correlation_id and "correlation_id" not in event:
+                        event["correlation_id"] = correlation_id
+                    yield event
+    except httpx.HTTPError as exc:
+        yield {
+            "event": "failed",
+            "error_code": "CONNECTION_ERROR",
+            "error": f"Cannot reach backend at {base_url}: {type(exc).__name__}",
+        }
 
 
 def send_chat_message(
