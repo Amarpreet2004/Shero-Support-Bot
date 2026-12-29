@@ -1,6 +1,5 @@
 """Customer chat and asynchronous ticket review graphs."""
 
-from functools import partial
 from typing import TypedDict
 from uuid import uuid4
 
@@ -44,6 +43,7 @@ def thread_config(thread_id):
 def ticket_answer(message):
     answer = message.lower().strip(".! ")
     return answer if answer in CONFIRM | CANCEL else None
+
 def review_node(state, session_factory=SessionLocal):
     decision = interrupt({"ticket_id": state["ticket_id"], "status": "queued"})
     return {
@@ -56,8 +56,11 @@ def review_node(state, session_factory=SessionLocal):
 
 
 def build_review_graph(checkpointer, session_factory=SessionLocal):
+    def human_review(state):
+        return review_node(state, session_factory=session_factory)
+
     graph = StateGraph(ReviewState)
-    graph.add_node("human_review", partial(review_node, session_factory=session_factory))
+    graph.add_node("human_review", human_review)
     graph.add_edge(START, "human_review")
     graph.add_edge("human_review", END)
     return graph.compile(checkpointer=checkpointer)
@@ -72,9 +75,15 @@ def input_route(state):
 def search_faq_node(state):
     return {"tool_result": search_faq(state["tool_call"]["arguments"].get("query", ""))}
 
-def lookup_order_node(state, allowed_orders=None, session_factory=SessionLocal):
+_chat_session_factory = SessionLocal
+_allowed_orders = None
+_start_review = None
+
+
+def lookup_order_node(state):
+    
     order_id = state["tool_call"]["arguments"].get("order_id", "").strip().upper()
-    if allowed_orders is not None and order_id and order_id not in allowed_orders:
+    if _allowed_orders is not None and order_id and order_id not in _allowed_orders:
         return {
             "tool_result": {"found": False, "message": "I couldn't find that order."}
         }
@@ -82,7 +91,7 @@ def lookup_order_node(state, allowed_orders=None, session_factory=SessionLocal):
         "tool_result": lookup_order(
             order_id,
             customer_id=state.get("customer_id"),
-            session_factory=session_factory,
+            session_factory=_chat_session_factory,
         )
     }
 
@@ -120,19 +129,18 @@ def format_result(state):
         return {"reply": reply, "failures": 0}
 
     date = result["estimated_delivery_date"] or "unavailable"
+    
     context = f"{result['order_id']}: {result['status']}. Estimated delivery: {date}."
     reply = format_with_llm(context, state.get("messages", []))
     return {"reply": reply, "failures": 0}
 
 
-def draft_ticket(state, allowed_orders=None):
+def draft_ticket(state):
     try:
         draft = prepare_ticket(state["tool_call"]["arguments"])
-
-
     except (TypeError, ValueError) as exc:
         return {"reply": str(exc)}
-    if allowed_orders is not None and draft["order_id"] and draft["order_id"] not in allowed_orders:
+    if _allowed_orders is not None and draft["order_id"] and draft["order_id"] not in _allowed_orders:
         return {
             "reply": "Please check the order ID or ask to submit the ticket without it."
         }
@@ -148,7 +156,7 @@ def draft_ticket(state, allowed_orders=None):
     }
 
 
-def confirm_ticket(state, start_review, session_factory=SessionLocal):
+def confirm_ticket(state):
     answer = ticket_answer(state["messages"][-1]["content"])
     if answer in CANCEL:
         return {"pending_ticket": None, "ticket_id": None, "reply": "Ticket cancelled."}
@@ -156,42 +164,46 @@ def confirm_ticket(state, start_review, session_factory=SessionLocal):
     if answer not in CONFIRM:
         return {"reply": "Reply yes to submit the ticket or no to cancel."}
 
-
     ticket_id = state["ticket_id"]
     create_ticket(
         state["pending_ticket"],
         customer_id=state["customer_id"],
         conversation_id=state["conversation_id"],
         ticket_id=ticket_id,
-        session_factory=session_factory,
+        session_factory=_chat_session_factory,
     )
-    start_review(ticket_id)
+    _start_review(ticket_id)
     return {
         "pending_ticket": None,
         "chat_closed": True,
         "reply": f"Ticket {ticket_id} was forwarded for human review. This chat has ended.",
     }
 
+
+def closed_node(_state):
+    return {"reply": "This chat has ended."}
+
+
 def finish(state):
     reply = {"role": "assistant", "content": state["reply"]}
     return {"messages": [*state["messages"], reply]}
 
+
 def build_chat_graph(checkpointer, start_review, allowed_orders=None, session_factory=SessionLocal):
+    global _chat_session_factory, _allowed_orders, _start_review
+    _chat_session_factory = session_factory
+    _allowed_orders = allowed_orders
+    _start_review = start_review
+
     graph = StateGraph(ChatState)
     graph.add_node("supervisor", supervisor_node)
     graph.add_node("search_faq", search_faq_node)
-    graph.add_node(
-        "lookup_order",
-        partial(lookup_order_node, allowed_orders=allowed_orders, session_factory=session_factory),
-    )
+    graph.add_node("lookup_order", lookup_order_node)
     graph.add_node("format_result", format_result)
-    graph.add_node("draft_ticket", partial(draft_ticket, allowed_orders=allowed_orders))
-    graph.add_node(
-        "confirm_ticket",
-        partial(confirm_ticket, start_review=start_review, session_factory=session_factory),
-    )
-    graph.add_node("closed", lambda state: {"reply": "This chat has ended."})
-    graph.add_node("finish", finish)
+    graph.add_node("draft_ticket", draft_ticket)
+    graph.add_node("confirm_ticket", confirm_ticket)
+    graph.add_node("closed", closed_node)
+    graph.add_node("finish", finish)    
     graph.add_conditional_edges(
         START,
         input_route,
