@@ -15,12 +15,13 @@ from shero_backend.services.conversation_service import _validate_customer, crea
 def _get_chat_graph():
     """Build one in-process graph/checkpointer for conversational state."""
     checkpointer = MemorySaver()
-    review_graph = build_review_graph(checkpointer)
+    review_graph = build_review_graph(MemorySaver())
 
     def start_review(ticket_id):
-        review_graph.invoke(
-            {"ticket_id": ticket_id}, config=thread_config(ticket_id)
-        )
+        for _ in review_graph.stream(
+            {"ticket_id": ticket_id}, config=thread_config(ticket_id), stream_mode="updates"
+        ):
+            pass
 
     return build_chat_graph(checkpointer, start_review=start_review)
 
@@ -53,11 +54,15 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     steps = [{"label": "Understanding request", "detail": ""}]
     yield {"event": "step", "label": "Understanding request", "detail": ""}
     result: dict = {}
+    tool_results = []
     for update in (graph or _get_chat_graph()).stream(
         {
             "customer_id": customer_id,
             "conversation_id": conversation.id,
             "messages": graph_messages,
+            "tool_results": None,
+            "tool_attempts": {},
+            "tool_call": None,
         },
         config=thread_config(conversation.id),
         stream_mode="updates",
@@ -65,16 +70,17 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
         for node_name, node_output in update.items():
             if isinstance(node_output, dict):
                 result.update(node_output)
+                tool_results.extend(node_output.get("tool_results", []))
             step = {"label": node_name.replace("_", " ").title(), "detail": ""}
             steps.append(step)
             yield {"event": "step", "label": step["label"], "detail": step["detail"]}
     answer = result.get("reply")
     if not isinstance(answer, str) or not answer.strip():
         raise ValueError("LangGraph returned an empty reply")
-    tool_result = result.get("tool_result") or {}
     sources = [
         str(match["article_id"])
-        for match in tool_result.get("matches", [])
+        for item in tool_results
+        for match in item.get("result", {}).get("matches", [])
         if isinstance(match, dict) and match.get("article_id")
     ]
     seconds = max(1, round(time.monotonic() - started_at))

@@ -22,12 +22,12 @@ router = APIRouter(tags=["chat"])
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: str | None = None
-    stream: bool = False
+    stream: bool = True
 
 
 class MessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
-    stream: bool = False
+    stream: bool = True
 
 
 def _send_stream(db: Session, user_id: str, message: str, conversation_id: str | None = None) -> StreamingResponse:

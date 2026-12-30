@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from shero_backend.agents import graph, supervisor
+from shero_backend.agents import graph, nodes, supervisor
 from shero_backend.models.order import Order
 from shero_backend.models.user import User
 from shero_backend.tools.order_lookup import list_orders
@@ -37,10 +37,10 @@ def test_list_orders_is_customer_scoped_and_contains_details(monkeypatch):
     with pytest.raises(PermissionError):
         list_orders(customer_id="unknown", session_factory=sessions)
 
-    monkeypatch.setattr(graph, "_chat_session_factory", sessions)
-    monkeypatch.setattr(graph, "_allowed_orders", set())
-    assert graph.list_orders_node({"customer_id": "one"})["tool_result"]["orders"] == []
-    assert graph.format_result({"route": "list_orders", "tool_result": result})["reply"] == (
+    monkeypatch.setattr(nodes, "_chat_session_factory", sessions)
+    monkeypatch.setattr(nodes, "_allowed_orders", set())
+    assert graph.list_orders_node({"customer_id": "one"})["tool_results"][0]["result"]["orders"] == []
+    assert graph.format_result({"tool_results": [{"name": "list_orders", "result": result}]})["reply"] == (
         "Order number: one\nProduct name: Mug\nStatus: shipped\nOrdered date: 2026-01-01"
     )
     engine.dispose()
@@ -57,7 +57,7 @@ def test_supervisor_routes_listing_to_graph(monkeypatch):
 
     monkeypatch.setattr(supervisor, "get_llm", lambda: FakeLLM())
     state = supervisor.supervisor_node({"messages": []})
-    assert state["route"] == "list_orders"
+    assert state["tool_calls"] == [{"name": "list_orders", "arguments": {}}]
     from langgraph.checkpoint.memory import MemorySaver
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     assert "list_orders" in chat.nodes
