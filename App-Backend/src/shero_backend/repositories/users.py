@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from shero_backend.models.user import User, UserSession
 
@@ -56,3 +56,34 @@ def save_user(db: Session, user_id: str, name: str, email: str, password_hash: s
         user.name, user.password_hash, user.role, user.is_active = name, password_hash, role, is_active
     db.flush()
     return user
+
+
+def lock_reviewer_assignment(db: Session) -> None:
+    """Serialize assignment before reading workloads in the configured SQLite database."""
+    if db.get_bind().dialect.name != "sqlite":
+        raise NotImplementedError("Reviewer assignment locking requires SQLite")
+    # Even a no-op UPDATE acquires SQLite's transaction-scoped writer lock.
+    db.execute(update(User).where(User.id == "").values(is_active=User.is_active))
+
+
+def least_busy_reviewer(db: Session, open_statuses: tuple[str, ...]) -> User | None:
+    """Find the active reviewer with the fewest open tickets, breaking ties by ID."""
+    from shero_backend.models.ticket import Ticket
+
+    workload = (
+        select(Ticket.assigned_reviewer_id, func.count(Ticket.id).label("total"))
+        .where(Ticket.status.in_(open_statuses))
+        .group_by(Ticket.assigned_reviewer_id)
+        .subquery()
+    )
+    return db.scalar(
+        select(User).outerjoin(workload, workload.c.assigned_reviewer_id == User.id)
+        .where(User.role == "reviewer", User.is_active.is_(True))
+        .order_by(func.coalesce(workload.c.total, 0), User.id).limit(1)
+    )
+
+
+def list_active_reviewers(db: Session) -> list[User]:
+    """List active reviewers for administrative assignment."""
+    return list(db.scalars(select(User).where(User.role == "reviewer", User.is_active.is_(True))
+                        .order_by(User.name, User.id)))
