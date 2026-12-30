@@ -97,14 +97,8 @@ def _delete_conversation_action(conversation_id: str, access_token: str) -> None
     active_conversation_id = str(st.session_state.get("active_conversation_id", ""))
     delete_conversation(access_token=access_token, conversation_id=conversation_id)
     if conversation_id == active_conversation_id:
-        list_res = list_conversations(access_token=access_token)
-        remaining = list_res.get("data", [])
-        if list_res.get("ok") and isinstance(remaining, list) and remaining:
-            st.session_state["active_conversation_id"] = str(remaining[0].get("id", ""))
-            st.session_state["active_view"] = "chat"
-        else:
-            st.session_state["active_conversation_id"] = ""
-            st.session_state["active_view"] = "chat"
+        st.session_state["active_conversation_id"] = ""
+        st.session_state["active_view"] = "chat"
 
 
 @st.fragment(run_every="10s")
@@ -213,6 +207,47 @@ def render_customer_nav() -> None:
 
 
 @st.fragment
+def render_admin_nav() -> None:
+    active_view = str(st.session_state.get("active_view", "admin_tickets"))
+    if st.button(
+        "Tickets",
+        icon=":material/confirmation_number:",
+        width="stretch",
+        type=_nav_button_type(active_view, "admin_tickets"),
+        key="nav_admin_tickets",
+    ):
+        _set_active_view("admin_tickets")
+        st.rerun()
+    if st.button(
+        "Reviewers",
+        icon=":material/group:",
+        width="stretch",
+        type=_nav_button_type(active_view, "admin_workload"),
+        key="nav_admin_workload",
+    ):
+        _set_active_view("admin_workload")
+        st.rerun()
+    if st.button(
+        "Re-ingestion",
+        icon=":material/sync:",
+        width="stretch",
+        type=_nav_button_type(active_view, "admin_reingest"),
+        key="nav_admin_reingest",
+    ):
+        _set_active_view("admin_reingest")
+        st.rerun()
+    if st.button(
+        "Evaluation",
+        icon=":material/analytics:",
+        width="stretch",
+        type=_nav_button_type(active_view, "admin_eval"),
+        key="nav_admin_eval",
+    ):
+        _set_active_view("admin_eval")
+        st.rerun()
+
+
+@st.fragment
 def render_user_footer() -> None:
     user = st.session_state.get("user", {})
     portal = str(st.session_state.get("portal", "customer"))
@@ -277,6 +312,8 @@ def render_sidebar() -> None:
         )
         if portal == "customer":
             render_customer_nav()
+        elif portal == "admin":
+            render_admin_nav()
         with st.container(key="sidebar_footer"):
             render_user_footer()
             render_health_status()
