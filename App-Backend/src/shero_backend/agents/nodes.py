@@ -67,6 +67,12 @@ def save_tool_result(state, result):
 
 
 def format_result(state):
+    """Format and append the reply in one step within the recursion budget."""
+    result = _format_result(state)
+    return {**result, **finish({**state, **result})}
+
+
+def _format_result(state):
     """Turn a tool result into a customer-facing reply."""
     results = state.get("tool_results", [])
     if len(results) > 1:
@@ -165,4 +171,4 @@ def closed_node(_state):
 def finish(state):
     """Append the assistant reply to graph message history."""
     reply = {"role": "assistant", "content": state["reply"]}
-    return {"messages": [*state["messages"], reply]}
+    return {"messages": [*state.get("messages", []), reply]}

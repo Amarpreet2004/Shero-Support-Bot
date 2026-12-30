@@ -80,8 +80,9 @@ def build_chat_graph(checkpointer, start_review, allowed_orders=None, session_fa
     )
     for node in ("search_faq", "lookup_order", "list_orders"):
         graph.add_edge(node, "supervisor")
-    for node in ("format_result", "draft_ticket", "confirm_ticket"):
+    graph.add_edge("format_result", END)
+    for node in ("draft_ticket", "confirm_ticket"):
         graph.add_edge(node, "finish")
     graph.add_edge("closed", END)
     graph.add_edge("finish", END)
-    return graph.compile(checkpointer=checkpointer).with_config({"recursion_limit": 10})
+    return graph.compile(checkpointer=checkpointer).with_config({"recursion_limit": 5})

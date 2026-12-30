@@ -50,10 +50,13 @@ def supervisor_node(state):
         if results:
             context = [{"role": "user", "content": (
                 "Tool results so far: " + json.dumps(results, default=str) +
-                " Call more tools only if these results do not answer the whole request."
+                " Finish using these results. If information is missing, ask for clarification."
             )}]
-        ai_msg = get_llm().bind_tools(TOOLS).invoke(
-            [{"role": "system", "content": SYSTEM}, *context, *state["messages"]]
+        model = get_llm()
+        if not results:
+            model = model.bind_tools(TOOLS)
+        ai_msg = model.invoke(
+            [{"role": "system", "content": SYSTEM}, *context, *state["messages"][-1:]]
         )
     except Exception:
         if state.get("tool_results"):
@@ -63,7 +66,7 @@ def supervisor_node(state):
             "reply": "I'm having trouble right now. Please try again or ask for human support.",
         }
 
-    calls = ai_msg.tool_calls or []
+    calls = [] if results else (ai_msg.tool_calls or [])
 
     if not calls:
         if results:
