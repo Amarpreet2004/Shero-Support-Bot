@@ -14,6 +14,7 @@ from shero_backend.models.ticket import Ticket, TicketAudit
 from shero_backend.models.user import User
 from shero_backend.repositories.database import make_engine
 from shero_backend.tools.create_ticket import create_ticket
+from shero_backend.services.ticket_service import create_ticket as create_ticket_service
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def sessions(tmp_path):
     engine.dispose()
 
 
-DRAFT = {"category": "delivery", "description": "Package delayed", "contact_channel": "email", "order_id": "ord-1"}
+DRAFT = {"category": "Delivery issue", "summary": "My package was delayed and I need help checking the delivery status", "contact_channel": "email", "order_id": "ord-1"}
 
 
 def test_create_ticket_uses_customer_scoped_repository(sessions):
@@ -45,8 +46,10 @@ def test_create_ticket_uses_customer_scoped_repository(sessions):
     assert result == {"ticket_id": "ticket-1", "status": "queued"}
     assert create_ticket(DRAFT, **args) == result
     with sessions() as db:
-        summary = db.get(Ticket, "ticket-1").summary
-        assert all(value in summary for value in ("Help me", "delivery", "Package delayed", "email"))
+        ticket = db.get(Ticket, "ticket-1")
+        assert ticket.summary == DRAFT["summary"]
+        assert ticket.category == "Delivery issue"
+        assert ticket.description == "My package was delayed and I need help"
     with pytest.raises(LookupError):
         create_ticket(DRAFT, customer_id="two", conversation_id="con-one", session_factory=sessions)
     with pytest.raises(LookupError):
@@ -97,3 +100,16 @@ def test_no_reviewer_records_unassigned_outcome_and_rollback(sessions):
     with sessions() as db:
         assert db.get(Ticket, result["ticket_id"]) is None
         assert list(db.scalars(select(TicketAudit))) == []
+
+
+def test_direct_ticket_generates_summary_category_and_short_description(sessions):
+    """A direct POST ticket gets all three fields without an agent draft."""
+    with sessions.begin() as db:
+        db.add(Message(id="msg-two", conversation_id="con-one", sender="customer",
+                       content="My damaged mug arrived today and I need a replacement"))
+    with sessions.begin() as db:
+        ticket = create_ticket_service(db, customer_id="one", conversation_id="con-one")
+        assert ticket.category == "Product issue"
+        assert "damaged mug" in ticket.summary
+        assert 6 <= len(ticket.description.split()) <= 8
+        assert ticket.description in ticket.summary
