@@ -30,7 +30,7 @@ def test_save_auth_session_sets_portal_view(monkeypatch):
     _save_auth_session("customer", "tok-c", "ref-c", {"user_name": "alice"})
     assert fake_state["portal"] == "customer"
     assert fake_state["access_token"] == "tok-c"
-    assert fake_state["active_view"] == "customer"
+    assert fake_state["active_view"] == "chat"
 
     _save_auth_session("admin", "tok-a", "ref-a", {"user_name": "admin"})
     assert fake_state["portal"] == "admin"

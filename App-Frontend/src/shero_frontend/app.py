@@ -8,6 +8,10 @@ from shero_frontend.auth_cookie import (
 )
 from shero_frontend.components.sidebar import render_sidebar
 from shero_frontend.config import PORTAL_LABELS
+from shero_frontend.views.admin_eval_view import render_admin_eval_view
+from shero_frontend.views.admin_reingest_view import render_admin_reingest_view
+from shero_frontend.views.admin_tickets_view import render_admin_tickets_view
+from shero_frontend.views.admin_workload_view import render_admin_workload_view
 from shero_frontend.views.chat_view import render_chat_view
 from shero_frontend.views.login_view import render_login_view
 from shero_frontend.views.tickets_view import render_tickets_view
@@ -22,6 +26,7 @@ def _init_session_state() -> None:
         "active_view": "chat",
         "active_conversation_id": "",
         "selected_ticket_id": "",
+        "selected_admin_ticket_id": "",
         "last_correlation_id": "",
     }
     for key, value in defaults.items():
@@ -74,6 +79,8 @@ def _restore_session_from_cookie(expected_portal: str) -> bool:
     default_view = expected_portal
     if expected_portal == "customer":
         default_view = "chat"
+    elif expected_portal == "admin":
+        default_view = "admin_tickets"
     st.session_state["active_view"] = default_view
     save_refresh_cookie(refresh_token=new_refresh, portal=expected_portal)
     return True
@@ -108,6 +115,17 @@ def _render_portal_page(portal: str) -> None:
             render_tickets_view()
         else:
             render_chat_view()
+        return
+    if portal == "admin":
+        active_view = str(st.session_state.get("active_view", "admin_tickets"))
+        if active_view == "admin_workload":
+            render_admin_workload_view()
+        elif active_view == "admin_reingest":
+            render_admin_reingest_view()
+        elif active_view == "admin_eval":
+            render_admin_eval_view()
+        else:
+            render_admin_tickets_view()
         return
     _render_dashboard_placeholder(portal=portal)
 

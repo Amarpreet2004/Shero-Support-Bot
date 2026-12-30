@@ -10,6 +10,7 @@ from shero_frontend.api_client import (
     stream_chat_message,
 )
 from shero_frontend.cache import get_chat_executor
+from shero_frontend.components.chat_messages import inject_chat_styles
 from shero_frontend.helpers import (
     record_correlation_id,
     render_api_error,
@@ -114,32 +115,6 @@ def _poll_pending_chat() -> None:
     st.rerun(scope="app")
 
 
-def _inject_chat_styles() -> None:
-    st.html(
-        """
-        <style>
-        .stChatMessage:has([data-testid="stChatMessageAvatarUser"]) {
-            width: fit-content;
-            max-width: 75%;
-            margin-left: auto;
-            padding: 0.75rem 1.25rem;
-            box-sizing: border-box;
-        }
-        [data-testid="stChatMessageAvatarUser"],
-        [data-testid="stChatMessageAvatarAssistant"] {
-            display: none;
-        }
-        [data-testid="stChatMessageAvatarUser"] + [data-testid="stChatMessageContent"] * {
-            text-align: right;
-        }
-        .st-key-escalate_chat_btn {
-            margin-bottom: 0.25rem;
-        }
-        </style>
-        """
-    )
-
-
 def _render_sources(sources: list[Any]) -> None:
     if not sources:
         return
@@ -184,7 +159,7 @@ def _render_empty_state(placeholder_text: str) -> str | None:
 
 
 def _render_history(messages: list[dict[str, Any]]) -> None:
-    _inject_chat_styles()
+    inject_chat_styles()
     for msg in messages:
         sender = str(msg.get("sender", "assistant"))
         role = "user"
