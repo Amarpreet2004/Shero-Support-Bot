@@ -553,3 +553,83 @@ def admin_upload_faq_csv(
         content=csv_content.encode("utf-8"),
         connection_error_message=f"Cannot reach backend at {base_url}",
     )
+
+
+def reviewer_list_tickets(
+    access_token: str,
+    status: str | None = None,
+    assignment: str = "mine",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    params: dict[str, str] = {"assignment": assignment}
+    if status:
+        params["status"] = status
+    return _request(
+        "GET",
+        "/reviewer/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        params=params,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_get_ticket(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "GET",
+        f"/reviewer/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_save_draft(
+    access_token: str,
+    ticket_id: str,
+    decision: str | None = None,
+    draft_reply: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    payload: dict[str, Any] = {}
+    if decision is not None:
+        payload["decision"] = decision
+    if draft_reply is not None:
+        payload["draft_reply"] = draft_reply
+    return _request(
+        "PATCH",
+        f"/reviewer/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        json_payload=payload,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_publish_reply(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "POST",
+        f"/reviewer/tickets/{safe_id}/publish",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )

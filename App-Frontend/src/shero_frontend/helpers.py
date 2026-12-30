@@ -29,12 +29,22 @@ def format_timestamp(value: Any) -> str:
 
 def status_badge_style(status: str) -> tuple[BadgeColor, str]:
     normalized = status.strip().lower()
-    if normalized in ("approve", "approved", "open", "completed"):
+    if normalized in ("approve", "approved", "open", "completed", "resolved"):
         return ("green", ":material/check_circle:")
-    if normalized in ("under_review", "needs_review", "manual_review", "pending"):
+    if normalized in (
+        "under_review",
+        "needs_review",
+        "manual_review",
+        "pending",
+        "in_review",
+        "pending_customer",
+        "pending_action",
+    ):
         return ("orange", ":material/schedule:")
     if normalized in ("deny", "denied", "reject", "rejected", "cancelled"):
         return ("red", ":material/cancel:")
+    if normalized in ("queued", "assigned", "reassigned"):
+        return ("blue", ":material/assignment_ind:")
     return ("blue", ":material/info:")
 
 
