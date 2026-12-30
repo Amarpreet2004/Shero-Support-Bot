@@ -97,14 +97,8 @@ def _delete_conversation_action(conversation_id: str, access_token: str) -> None
     active_conversation_id = str(st.session_state.get("active_conversation_id", ""))
     delete_conversation(access_token=access_token, conversation_id=conversation_id)
     if conversation_id == active_conversation_id:
-        list_res = list_conversations(access_token=access_token)
-        remaining = list_res.get("data", [])
-        if list_res.get("ok") and isinstance(remaining, list) and remaining:
-            st.session_state["active_conversation_id"] = str(remaining[0].get("id", ""))
-            st.session_state["active_view"] = "chat"
-        else:
-            st.session_state["active_conversation_id"] = ""
-            st.session_state["active_view"] = "chat"
+        st.session_state["active_conversation_id"] = ""
+        st.session_state["active_view"] = "chat"
 
 
 @st.fragment(run_every="10s")
