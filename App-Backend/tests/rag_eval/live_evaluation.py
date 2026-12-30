@@ -3,15 +3,20 @@
 import argparse
 import json
 import time
+from contextlib import ExitStack
+from pathlib import Path
+from unittest.mock import patch
 
-from langchain_core.runnables import RunnableLambda
+import chromadb
+from langgraph.checkpoint.memory import MemorySaver
 
+from shero_backend.agents.graph import build_chat_graph, thread_config
 from shero_backend.agents.llm import extract_text
-from shero_backend.rag.ingestion.index_store import active_index_dir
+from shero_backend.config.genai import get_llm
+from shero_backend.config.settings import CHROMA_DIR, COLLECTION_NAME
 from shero_backend.rag.retrieval.hybrid_retriever import hybrid_search
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
 from shero_backend.rag.retrieval.semantic_retriever import semantic_search
-from shero_backend.services.faq_service import _get_llm, answer_faq
 
 from .evaluate import HERE, load_cases, load_faqs, metrics
 
@@ -44,12 +49,34 @@ def timed(function, *args, **kwargs):
     return result, time.perf_counter() - start
 
 
-def run(limit=None, delay=1.0, cases=None):
-    if active_index_dir() is None:
-        raise SystemExit("Activate an FAQ index before running live evaluation.")
+def run(limit=None, delay=1.0, cases=None, index_dir=CHROMA_DIR):
+    index_dir = Path(index_dir)
+    if not index_dir.is_dir():
+        raise SystemExit("Build an FAQ index before running live evaluation.")
+    collection = chromadb.PersistentClient(path=str(index_dir)).get_collection(COLLECTION_NAME)
+    if not collection.count():
+        raise SystemExit("The FAQ index is empty.")
+    # The project retrievers read this setting at module level. An evaluation
+    # index can be used without changing the application's shared index.
+    with ExitStack() as stack:
+        for module in ("semantic_retriever", "keyword_retriever"):
+            stack.enter_context(patch(
+                f"shero_backend.rag.retrieval.{module}.CHROMA_DIR",
+                index_dir,
+            ))
+        return _run(limit, delay, cases, index_dir)
+
+
+def _run(limit, delay, cases, index_dir):
     documents = {doc["faq_id"]: doc for doc in load_faqs()}
     cases = (load_cases() if cases is None else cases)[:limit]
-    model = _get_llm()
+    model = get_llm()
+    def no_database():
+        raise RuntimeError("Database operations are disabled in FAQ evaluation")
+
+    graph = build_chat_graph(
+        MemorySaver(), start_review=lambda _ticket_id: None, session_factory=no_database
+    )
     rows = []
     for number, case in enumerate(cases, 1):
         query = case["query"]
@@ -71,26 +98,27 @@ def run(limit=None, delay=1.0, cases=None):
                 row["errors"].append(f"{name}: {type(exc).__name__}")
             time.sleep(delay)
 
-        # The service can fall back to the stored answer if generation fails.
-        generated = []
-
-        def generate(prompt):
-            response = model.invoke(prompt)
-            generated.append(True)
-            return response
-
         try:
-            answer, seconds = timed(answer_faq, query, llm=RunnableLambda(generate))
-            row["answer"] = answer["answer"]
+            result, seconds = timed(
+                graph.invoke,
+                {"customer_id": "faq-evaluation",
+                 "conversation_id": f"rag-eval-{number}",
+                 "messages": [{"role": "user", "content": query}]},
+                config=thread_config(f"rag-eval-{number}"),
+            )
+            answer = result["reply"]
+            sources = [match["article_id"] for match in (result.get("tool_result") or {}).get("matches", [])]
+            row["answer"] = answer
             row["answer_seconds"] = seconds
-            row["sources"] = answer["sources"]
-            row["generated"] = bool(generated)
-            if generated:
-                context = [documents[doc_id]["answer"] for doc_id in answer["sources"]
+            row["sources"] = sources
+            row["route"] = result.get("route")
+            row["generated"] = result.get("route") == "search_faq" and bool(sources)
+            if sources:
+                context = [documents[doc_id]["answer"] for doc_id in sources
                            if doc_id in documents]
                 expected = [documents[doc_id]["answer"] for doc_id in case["relevant"]]
                 time.sleep(delay)
-                row["scores"] = judge_answer(model, query, answer["answer"], expected, context)
+                row["scores"] = judge_answer(model, query, answer, expected, context)
         except Exception as exc:
             row["errors"].append(f"answer/judge: {type(exc).__name__}")
         rows.append(row)
@@ -126,7 +154,7 @@ def report(rows):
     generated = sum(bool(r.get("generated")) for r in rows)
     times = [r["answer_seconds"] for r in rows if "answer_seconds" in r]
     lines += ["", "## Answer quality", "",
-              f"Model-generated answers: {generated}. Judged answers: {len(judged)}.",
+              f"FAQ-routed answers with sources: {generated}. Judged answers: {len(judged)}.",
               "Mean answer latency (including retrieval): "
               + (f"{average(times):.3f} seconds." if times else "unavailable."), "",
               "| Metric | Mean binary judge score |", "|---|---:|"]
@@ -147,8 +175,9 @@ def report(rows):
               "The project hybrid retriever can silently fall back on errors, so a returned "
               "result alone does not prove semantic search succeeded. "
               "Gemini judges its own outputs, which can introduce bias. "
-              "The development set has one relevant FAQ per query. "
-              "Stored-answer fallbacks are excluded from generation quality scores.", ""]
+              "Relevance is measured against the supplied FAQ labels. "
+              "The chat formatter can fall back to context on model failure. "
+              "This evaluator does not distinguish that fallback from generated text.", ""]
     return "\n".join(lines)
 
 
@@ -156,9 +185,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="Run only the first N queries")
     parser.add_argument("--delay", type=float, default=1.0, help="Pause between requests")
+    parser.add_argument("--index-dir", type=Path, default=CHROMA_DIR, help="FAQ index directory")
     args = parser.parse_args()
-    rows = run(args.limit, max(0, args.delay))
-    (HERE / "live_results.json").write_text(json.dumps(rows, indent=2), encoding="utf-8")
+    rows = run(args.limit, max(0, args.delay), index_dir=args.index_dir)
+    (HERE / "results" / "live" / "live_results.json").write_text(
+        json.dumps(rows, indent=2), encoding="utf-8"
+    )
     summary = report(rows)
-    (HERE / "live_report.md").write_text(summary, encoding="utf-8")
+    (HERE / "results" / "live" / "live_report.md").write_text(summary, encoding="utf-8")
     print(summary)

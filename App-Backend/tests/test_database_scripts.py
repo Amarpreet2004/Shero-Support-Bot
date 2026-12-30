@@ -6,19 +6,28 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
+from shero_backend.rag.ingestion import faq_pipeline
 
-def test_ingest_and_reset_auth_data(tmp_path):
+
+def test_ingest_and_reset_auth_data(tmp_path, monkeypatch):
     """Seed a temporary database, then remove its auth data with reset."""
     backend = Path(__file__).resolve().parents[1]
     scripts = backend / "scripts"
     ingest = runpy.run_path(str(scripts / "ingest_all.py"))["ingest_all"]
     reset = runpy.run_path(str(scripts / "reset_all.py"))["reset_all"]
     db_path = tmp_path / "demo.db"
+    monkeypatch.setattr(
+        faq_pipeline,
+        "generate_embeddings",
+        lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks],
+    )
 
-    counts = ingest(db_path)
+    counts = ingest(db_path, tmp_path / "chroma")
     assert counts["Users"] == 5
     assert counts["User sessions"] == 5
-    assert all(count == 0 for count in ingest(db_path).values())
+    second_counts = ingest(db_path, tmp_path / "chroma")
+    assert all(count == 0 for name, count in second_counts.items() if name != "FAQ index")
+    assert second_counts["FAQ index"]["skipped"] is True
     with (backend / "data" / "knowledge_base" / "users.csv").open(newline="") as file:
         csv_ids = {row["id"] for row in csv.DictReader(file)}
     with closing(sqlite3.connect(db_path)) as db:

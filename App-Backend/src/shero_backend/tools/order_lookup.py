@@ -1,7 +1,7 @@
 """Read an order from the existing order service."""
 
 from shero_backend.repositories.database import SessionLocal
-from shero_backend.services.order_service import get_customer_order
+from shero_backend.services.order_service import get_customer_order, list_customer_orders
 
 
 def lookup_order(
@@ -27,4 +27,25 @@ def lookup_order(
             "status": order.order_status,
             "product": order.product_name,
             "estimated_delivery_date": order.estimated_delivery_date,
+        }
+
+
+def list_orders(*, customer_id: str | None = None, session_factory=SessionLocal) -> dict:
+    """Return order summaries for the authenticated customer."""
+    if not customer_id or not customer_id.strip():
+        return {"found": False, "message": "Please sign in to check your orders."}
+
+    with session_factory() as session:
+        orders = list_customer_orders(session, customer_id)
+        return {
+            "found": True,
+            "orders": [
+                {
+                    "order_id": order.order_id,
+                    "product_name": order.product_name,
+                    "order_status": order.order_status,
+                    "order_date": order.order_date,
+                }
+                for order in orders
+            ],
         }

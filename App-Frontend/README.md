@@ -1,61 +1,45 @@
 # Streamlit frontend
 
-This is the existing Streamlit interface. It uses the repository's root Python environment and sends HTTP requests to `API_URL` (default `http://127.0.0.1:8000`). It does not have its own database.
+This is the Streamlit web UI for **Shero Support Bot**. It communicates with the FastAPI backend over HTTP using `API_URL` (default `http://127.0.0.1:8000`) and maintains no local database.
 
-## Current backend compatibility
+## Status
 
-**This frontend is not currently compatible with the Shero support backend.** Its claims-oriented API client uses endpoints such as `/threads`, `/knowledge/query`, `/claims`, `/reviews` and `/evaluation`. The current backend instead exposes `/chat`, `/conversations`, `/tickets`, reviewer endpoints and bearer-token authentication. The `/health` check may work, but a green health indicator does not mean chat or other workflows will work. Connecting them requires frontend changes; these instructions do not make those changes.
+- **Customer portal (`/customer`)**: Login with persistent refresh cookies, multi-turn support chat (`/chat`, `/conversations`, `/conversations/{id}/messages`, `DELETE /conversations/{id}`), FAQ source ID expanders, ticket escalation, and ticket tracking (`/tickets`).
+- **Reviewer (`/reviewer`) & Admin (`/admin`) portals**: Login and dashboard placeholders wired; queue views are next.
+- **Chat transport**: Uses backend NDJSON streaming for chat progress and completed responses.
 
 ## Setup
 
-From the repository root, install Python 3.11 or later and create an environment. These commands install `httpx` and `scikit-learn` explicitly because the project uses them without listing them as direct runtime dependencies.
+From the repository root, install dependencies with `uv` (or your Python environment):
 
-### Windows PowerShell
-
-~~~powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -e . httpx scikit-learn
+```powershell
+uv sync
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-~~~
+```
 
-### Bash (Linux/macOS)
-
-~~~bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e . httpx scikit-learn
-[ -f .env ] || cp .env.example .env
-~~~
-
-Set `API_URL` in the root `.env` if the backend is not at `http://127.0.0.1:8000`. The frontend also reads `TOP_K`, default `5`. Backend configuration and startup are in the [project README](../README.md).
+Set `API_URL` in the root `.env` if the backend is not at `http://127.0.0.1:8000`. Set a stable `COOKIE_SECRET_KEY` to enable encrypted refresh-cookie persistence across reloads. Backend configuration and startup are in the [project README](../README.md).
 
 ## Run
 
-Start the backend as described in the [project README](../README.md#3-start-the-backend). In a second terminal at the repository root:
+Start the backend on port **8000** in a separate terminal from the repository root:
 
-### Windows PowerShell
+```powershell
+uv run uvicorn shero_backend.api.main:app --app-dir App-Backend/src --host 127.0.0.1 --port 8000 --reload
+```
 
-~~~powershell
-.\.venv\Scripts\Activate.ps1
-python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
-~~~
+Set `API_URL=http://127.0.0.1:8000` in the root `.env`. If you change the backend port, update `API_URL` to match and restart the services. Then run Streamlit on port **8124** in another terminal:
 
-### Bash (Linux/macOS)
+```powershell
+uv run streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
+```
 
-~~~bash
-source .venv/bin/activate
-python -m streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
-~~~
+Open `http://localhost:8124` for the customer portal. Open `http://localhost:8124/admin` or `http://localhost:8124/reviewer` directly for those login pages; navigation is hidden and their dashboards are placeholders. Press `Ctrl+C` to stop Streamlit.
 
-Open `http://localhost:8124` and press Ctrl+C to stop Streamlit. The compatibility limitation above still applies.
+## Tests & Lint
 
-## Tests
+```powershell
+uv run pytest App-Frontend/tests/
+uv run ruff check App-Frontend/src/
+```
 
-In either activated shell, install pytest with `python -m pip install pytest`, then run:
-
-~~~bash
-python -m pytest App-Frontend/tests
-~~~
-
-The existing [architecture document](ARCHITECTURE.md) describes the older claims-oriented frontend, not a working integration with the current backend.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and backend integration details.

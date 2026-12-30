@@ -16,10 +16,10 @@ from shero_backend.api.routes.tickets import Decision, _reviewer_ticket, _ticket
 from shero_backend.models.conversation import Conversation
 from shero_backend.models.ticket import Ticket
 from shero_backend.models.user import User
-from shero_backend.repositories import conversations, tickets
+from shero_backend.repositories import conversations, tickets, users
 
 router = APIRouter(prefix="/admin", tags=["admin tickets"])
-Status = Literal["queued", "in_review", "pending_customer", "pending_action", "resolved", "rejected"]
+Status = Literal["queued", "assigned", "reassigned", "in_review", "pending_customer", "pending_action", "resolved", "rejected"]
 
 
 class AssignRequest(BaseModel):
@@ -30,6 +30,14 @@ class UpdateTicketRequest(BaseModel):
     status: Status | None = None
     decision: Decision | None = None
     published_reply: str | None = Field(default=None, max_length=10000)
+
+
+@router.get("/reviewers")
+def admin_reviewers(auth: Annotated[AuthContext, Depends(current_admin)],
+                    db: Annotated[Session, Depends(get_db)]) -> list[dict]:
+    """List active reviewers available for ticket assignment."""
+    return [{"id": reviewer.id, "name": reviewer.name}
+            for reviewer in users.list_active_reviewers(db)]
 
 
 @router.get("/tickets")
@@ -72,10 +80,18 @@ def assign_ticket(ticket_id: str, request: AssignRequest,
     if reviewer is None or reviewer.role != "reviewer" or not reviewer.is_active:
         raise HTTPException(422, "Choose an active reviewer")
     old_reviewer_id = ticket.assigned_reviewer_id
+    old_status = ticket.status
     if old_reviewer_id != reviewer.id:
         ticket.assigned_reviewer_id = reviewer.id
-        tickets.record_audit(db, ticket.id, auth.user.id, "assigned",
-                             {"from": old_reviewer_id, "to": reviewer.id})
+        if old_reviewer_id is not None:
+            ticket.status = "reassigned"
+            ticket.resolved_at = None
+        elif old_status == "queued":
+            ticket.status = "assigned"
+        changes = {"from": old_reviewer_id, "to": reviewer.id}
+        if old_status != ticket.status:
+            changes.update({"status_from": old_status, "status_to": ticket.status})
+        tickets.record_audit(db, ticket.id, auth.user.id, "assigned", changes)
         db.commit()
     return _reviewer_ticket(ticket)
 

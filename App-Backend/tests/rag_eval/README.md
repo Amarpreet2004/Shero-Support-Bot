@@ -7,8 +7,10 @@ python App-Backend/tests/rag_eval/evaluate.py
 python -m unittest discover -s App-Backend/tests -p test_evaluation.py -v
 ~~~
 
-The runner writes [report.md](report.md). The tests check labels, metric math,
+The runner writes [the offline report](results/offline/report.md). The tests check labels, metric math,
 empty queries, exact matching and an initial Recall@3 regression floor of 0.70.
+The baseline labels use original FAQ IDs. An equivalent derived FAQ can count
+as a miss in this report.
 
 ## Method
 
@@ -39,53 +41,39 @@ Run from the repository root after installing project dependencies and setting
 
 ~~~powershell
 $env:PYTHONPATH = "App-Backend/src;App-Backend"
-python -m tests.rag_eval.build_index
-python -m tests.rag_eval.live_evaluation
+$evalIndex = Join-Path $env:TEMP "shero-faq-eval"
+python -m tests.rag_eval.build_index --index-dir $evalIndex
+python -m tests.rag_eval.live_evaluation --index-dir $evalIndex
 ~~~
 
-The first command builds and activates an index if none is active. The second
+The build command creates a separate index in a new directory. The second
 uses the project keyword, semantic and hybrid-fallback retrievers, generates
 answers and asks Gemini to judge correctness, faithfulness and relevance.
 It also measures retrieval and answer latency. These commands make paid API
 requests where applicable. Use `--limit 2` for a small smoke test.
 
-See [live_report.md](live_report.md) for averages and
-[live_results.json](live_results.json) for individual queries and errors.
-Running the evaluator again replaces those two outputs. The judge uses binary
+Running the evaluator writes `results/live/live_report.md` and
+`results/live/live_results.json` for the selected index. Those outputs describe
+that run only. The judge uses binary
 scores and may be biased because Gemini also generates the answers. Review
 the results manually before making release decisions.
 
-## Evaluation from the knowledge base
+## Expanded FAQ evaluation
 
 ~~~powershell
 $env:PYTHONPATH = "App-Backend/src;App-Backend"
-python -m tests.rag_eval.knowledge_base_evaluation
+python -m tests.rag_eval.expanded_evaluation
 ~~~
 
-This reads customer messages from `messages.csv` and uses the following
-assistant reply's FAQ IDs as labels. It evaluates against the active FAQ index.
-See [knowledge_base_report.md](knowledge_base_report.md) and
-[knowledge_base_results.json](knowledge_base_results.json).
+This builds a temporary index from the 81-row FAQ CSV and runs 31 synthetic
+queries through the current retrievers and LangGraph. It writes
+[the expanded report](results/live/expanded_report.md) and
+[detailed results](results/live/expanded_results.json). The API calls may incur cost.
+The original 50 FAQs remain in the CSV. The 31 added variants copy existing
+answers, with provenance in [the expansion cases](cases/faq_expansion.json). Review
+these variants before using them in a customer-facing index. The shared
+application index is unchanged and needs re-ingestion if the team approves
+the expanded corpus.
 
-The queries are existing project examples. They may resemble the indexed FAQs,
-and the reply labels and Gemini judgments need independent review. This run
-evaluates individual FAQ turns without chat history. Collect fresh,
-independently labeled questions to measure generalization.
-
-## Additional FAQ queries
-
-~~~powershell
-$env:PYTHONPATH = "App-Backend/src;App-Backend"
-python -m tests.rag_eval.additional_evaluation
-~~~
-
-This runs the ten queries in `additional_cases.json` against the active index
-and writes [additional_report.md](additional_report.md) and
-[additional_results.json](additional_results.json). It uses live Gemini requests.
-The queries are newly written for this evaluation and share topics with the FAQ
-corpus. They provide a small development check. Independent customer queries
-are still needed to assess generalization.
-
-The active index is stored locally and ignored by Git. If another developer has
-no active index, they can run `python -m tests.rag_eval.build_index` with the
-same environment and a configured Google API key.
+The expanded queries are development examples, and the judge scores cover only responses with FAQ
+sources. Collect independent queries and review missing routes separately.

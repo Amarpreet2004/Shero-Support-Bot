@@ -20,4 +20,5 @@ class Message(Base):
     intent: Mapped[str | None] = mapped_column(String(100))
     source_type: Mapped[str | None] = mapped_column(String(50))
     source_reference: Mapped[str | None] = mapped_column(String(100))
+    thinking_json: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))

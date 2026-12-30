@@ -5,10 +5,10 @@ from sqlalchemy.orm import Session
 
 from shero_backend.api.main import app
 from shero_backend.api.routes.auth import get_db
+from shero_backend.rag.ingestion import faq_pipeline
 from shero_backend.rag.ingestion.vector_store import upsert_chunks
 from shero_backend.rag.retrieval import keyword_retriever, semantic_retriever
 from shero_backend.repositories.database import init_db, make_engine
-from shero_backend.services import faq_ingestion_service
 
 
 def test_admin_can_replace_and_search_faq_index(tmp_path, monkeypatch):
@@ -19,8 +19,8 @@ def test_admin_can_replace_and_search_faq_index(tmp_path, monkeypatch):
     monkeypatch.setattr(keyword_retriever, "CHROMA_DIR", index_dir)
     monkeypatch.setattr(semantic_retriever, "CHROMA_DIR", index_dir)
     monkeypatch.setattr(semantic_retriever, "embed_texts", lambda texts, **kwargs: [[0.1, 0.2, 0.3]])
-    monkeypatch.setattr(faq_ingestion_service, "generate_embeddings", lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks])
-    monkeypatch.setattr(faq_ingestion_service, "upsert_chunks", lambda chunks, vectors, **kwargs: upsert_chunks(chunks, vectors, index_dir=index_dir, **kwargs))
+    monkeypatch.setattr(faq_pipeline, "generate_embeddings", lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks])
+    monkeypatch.setattr(faq_pipeline, "upsert_chunks", lambda chunks, vectors, **kwargs: upsert_chunks(chunks, vectors, index_dir=index_dir, **kwargs))
     engine = make_engine(tmp_path / "admin.db")
     init_db(engine)
 

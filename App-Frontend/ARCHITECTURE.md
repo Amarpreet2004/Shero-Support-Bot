@@ -2,19 +2,19 @@
 
 ## 1. System Overview
 
-`shero_frontend` is the **Streamlit Web UI** for **Shero Support Bot**, an e-commerce AI customer support chatbot. It communicates exclusively with the FastAPI backend over HTTP/NDJSON via [`api_client.py`](./src/shero_frontend/api_client.py), including thread history persistence via `/threads`.
+`shero_frontend` is the **Streamlit Web UI** for **Shero Support Bot**, an e-commerce AI customer support chatbot. It communicates exclusively with the FastAPI backend over HTTP via [`api_client.py`](./src/shero_frontend/api_client.py) using bearer-token authentication and refresh-token cookies.
 
 ```mermaid
 flowchart TD
-    User["User (Customer / Support)"] --> App["Streamlit App Shell (Sidebar & Threads)"]
+    User["User (Customer / Reviewer / Admin)"] --> App["Streamlit App Shell (st.navigation & Sidebar)"]
 
     subgraph Views["Workspace Views"]
+        Login["Login View"]
         Chat["Chat View"]
-        Eval["Evaluation View"]
+        Tickets["Tickets View"]
     end
 
     App --> Views
-    Views --> Cite["Citation Tooltips & Cards"]
     Views --> API["FastAPI Backend"]
 ```
 
@@ -24,50 +24,48 @@ flowchart TD
 
 | Module | Responsibility | Key Files |
 |---|---|---|
-| Root App & Config | Streamlit entrypoint, session initialization, logo, root `.env` & API URL config | [`app.py`](./src/shero_frontend/app.py), [`config.py`](./src/shero_frontend/config.py) |
-| HTTP Client | Typed `httpx` wrapper for all FastAPI endpoints, session headers, error normalisation, and NDJSON streaming | [`api_client.py`](./src/shero_frontend/api_client.py) |
-| Caching & Executors | Streamlit `@st.cache_data` API wrappers, cache invalidation, and shared `ThreadPoolExecutor` for async chat | [`cache.py`](./src/shero_frontend/cache.py) |
-| UI Helpers | Label/timestamp formatting, status badge styling, correlation ID tracking, and toast error notifications | [`helpers.py`](./src/shero_frontend/helpers.py) |
-| [`components/`](./src/shero_frontend/components/) | Reusable Streamlit UI components for sidebar navigation/threads and interactive inline citation tooltips | [`sidebar.py`](./src/shero_frontend/components/sidebar.py), [`citations.py`](./src/shero_frontend/components/citations.py) |
-| [`views/`](./src/shero_frontend/views/) | Modular Streamlit workspace views for customer support chat and evaluation metrics | [`chat_view.py`](./src/shero_frontend/views/chat_view.py), [`evaluation_view.py`](./src/shero_frontend/views/evaluation_view.py) |
+| Root App & Config | `st.navigation` routing (`/customer`, `/reviewer`, `/admin`), cookie restore, root `.env` & API URL config | [`app.py`](./src/shero_frontend/app.py), [`config.py`](./src/shero_frontend/config.py) |
+| Auth Cookies | Save, load, and clear encrypted refresh-token cookies when `COOKIE_SECRET_KEY` is configured | [`auth_cookie.py`](./src/shero_frontend/auth_cookie.py) |
+| Background chat | Executor for non-blocking streamed chat requests | [`cache.py`](./src/shero_frontend/cache.py) |
+| HTTP Client | `httpx` wrapper for auth, chat, conversations, tickets, and `/health` | [`api_client.py`](./src/shero_frontend/api_client.py) |
+| UI Helpers | Label/timestamp formatting, ticket status badge styling, correlation ID tracking, error toasts, and header titles | [`helpers.py`](./src/shero_frontend/helpers.py) |
+| [`components/`](./src/shero_frontend/components/) | Sidebar navigation, Recents list with delete button, user footer, CSS text header, and live health check | [`sidebar.py`](./src/shero_frontend/components/sidebar.py) |
+| [`views/`](./src/shero_frontend/views/) | Login, customer support chat, and customer ticket tracking views | [`login_view.py`](./src/shero_frontend/views/login_view.py), [`chat_view.py`](./src/shero_frontend/views/chat_view.py), [`tickets_view.py`](./src/shero_frontend/views/tickets_view.py) |
 
 ---
 
-## 3. Data & Storage Architecture
+## 3. Data & Persistence
 
-### Persistence & Configuration
-- **Backend-Owned Thread Persistence**: Chat threads and message histories are stored by the backend and accessed over HTTP via [`api_client.py`](./src/shero_frontend/api_client.py) (`/threads`, `/threads/{thread_id}`, `/threads/{thread_id}/messages`). The frontend maintains no local database.
-- **Configuration ([`config.py`](./src/shero_frontend/config.py))**: Loads root `.env`, sets `API_BASE_URL` from `API_URL` (defaulting to `http://127.0.0.1:8000`), and sets `TOP_K` (default `5`).
+- **Backend-Owned Persistence**: Conversations, messages, and support tickets are stored by the backend and accessed over HTTP via [`api_client.py`](./src/shero_frontend/api_client.py). The frontend maintains no local database.
+- **Configuration ([`config.py`](./src/shero_frontend/config.py))**: Loads root `.env` and sets `API_BASE_URL` from `API_URL` (default `http://127.0.0.1:8000`).
 
 ---
 
-## 4. UI Workspaces & Views ([`views/`](./src/shero_frontend/views/))
+## 4. UI Workspaces & Views
 
-1. **Shell & Navigation ([`app.py`](./src/shero_frontend/app.py), [`components/sidebar.py`](./src/shero_frontend/components/sidebar.py))**:
-   - **Sidebar**: Hosts the **New Chat** button, saved thread list (switch/delete), the **Evaluation** button, and the live backend status indicator (`cached_check_health`).
+1. **Shell & Sidebar ([`app.py`](./src/shero_frontend/app.py), [`components/sidebar.py`](./src/shero_frontend/components/sidebar.py))**:
+   - Hidden `st.navigation` routes for `/customer`, `/reviewer`, and `/admin`.
+   - Sidebar uses a CSS `::before` text header (`Shero Support Bot`, minimum width `312px`), **Chat / Tickets** navigation, **Recents** conversation list with hover-revealed delete buttons, bottom-pinned user/logout footer, and a `10s` fragment health check (`GET /health`).
 2. **Customer Support Chat ([`chat_view.py`](./src/shero_frontend/views/chat_view.py))**:
-   - Multi-turn Q&A for FAQs, orders, and conversations scoped by `thread_id`.
-   - Runs queries on a background `ThreadPoolExecutor` (`get_chat_executor`) with `@st.fragment(run_every="0.3s")` polling (`_poll_pending_chat`), displays streaming thinking steps, and renders interactive inline citation tooltips linked to source cards ([`components/citations.py`](./src/shero_frontend/components/citations.py)).
-3. **Evaluation ([`evaluation_view.py`](./src/shero_frontend/views/evaluation_view.py))**:
-   - Displays retrieval and answer quality metrics from `/evaluation/scorecard` and provides buttons to re-ingest the corpus or trigger a new evaluation run.
+   - Centered empty state with no header title; active conversations display the conversation title in the top header.
+   - Multi-turn Q&A with right-aligned user bubbles, FAQ `Sources` expanders, and an **Escalate to Support Ticket** dialog pinned above `st.chat_input()` via `st.bottom`.
+3. **Reviewer and admin portals**: `/reviewer` and `/admin` have login and session handling, but show dashboard placeholders; their ticket management interfaces are not implemented.
+4. **Customer Tickets ([`tickets_view.py`](./src/shero_frontend/views/tickets_view.py))**:
+   - Ticket list (`GET /tickets`), create-ticket dialog (`POST /tickets`), and ticket detail panel showing published `decision` and `reply` only.
 
 ---
 
-## 5. Backend Integration & Streaming ([`api_client.py`](./src/shero_frontend/api_client.py))
+## 5. Backend Integration
 
-- **Request Context**: `_build_headers` attaches optional `X-Session-Id` and request context headers on backend calls.
-- **Error Handling**: `_parse_response` normalises HTTP errors, backend `{error_code, message}` payloads, and connection failures into uniform result dictionaries. Errors are surfaced in the UI as styled red toast notifications (`render_api_error`).
-- **Streaming**: `stream_knowledge_query` consumes `application/x-ndjson` events from `POST /knowledge/query` to update thinking steps and deliver the final answer with citations.
+- **Authentication**: Bearer access tokens in `Authorization` headers; refresh tokens are encrypted in cookies when `COOKIE_SECRET_KEY` is configured (`auth_cookie.py`).
+- **Error Handling**: `_parse_response` normalises HTTP errors, `{error_code, message}` payloads, and connection failures into result dictionaries surfaced as toast notifications (`render_api_error`).
+- **Streaming**: The chat view submits `stream: true` to `/chat`, consumes NDJSON progress/completion events in a background executor, and renders progress in Streamlit.
 
 ---
 
-## 6. Observability & Testing
+## 6. Testing ([`tests/`](./tests/))
 
-### Observability & Diagnostics
-The frontend surfaces backend readiness in the sidebar via `cached_check_health` (`GET /health`) and tracks `last_correlation_id` in Streamlit session state for tracing requests back to backend logs. Backend and network failures are caught in [`api_client.py`](./src/shero_frontend/api_client.py) and displayed as red toast notifications rather than unhandled tracebacks.
+Tests run offline without a live backend or Streamlit server:
 
-### Testing ([`tests/`](./tests/))
-Tests under [`tests/`](./tests/) run offline without a live backend or Streamlit server:
-
-1. **API Client ([`test_api_client.py`](./tests/test_api_client.py))** — Uses `httpx.MockTransport` to verify knowledge queries, `/threads` CRUD operations, error payload parsing, NDJSON streaming, and unreachable-backend handling.
-2. **UI Views ([`test_ui_views.py`](./tests/test_ui_views.py))** — Tests UI helpers, citation formatting, background job handling, and view rendering with mocked Streamlit/API calls.
+1. **API Client ([`test_api_client.py`](./tests/test_api_client.py))** — Uses `httpx.MockTransport` to verify auth, chat, conversation, and error handling helpers.
+2. **UI Views ([`test_ui_views.py`](./tests/test_ui_views.py))** — Tests UI helper functions and login session helpers.
