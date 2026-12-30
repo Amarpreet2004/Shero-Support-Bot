@@ -16,6 +16,7 @@ from shero_backend.api.routes.tickets import (
     save_draft,
 )
 from shero_backend.models.user import User
+from shero_backend.models.ticket import Ticket
 from shero_backend.repositories import conversations
 from shero_backend.repositories.database import init_db, make_engine
 
@@ -60,14 +61,19 @@ def test_customer_and_reviewer_ticket_flow(tmp_path, monkeypatch):
 
             created = create_ticket(CreateTicketRequest(conversation_id=conversation.id), alice, db)
             ticket_id = created["id"]
-            assert created["status"] == "queued" and created["reply"] is None
+            assert created["status"] == "assigned" and created["reply"] is None
             assert [item["id"] for item in list_customer_tickets(alice, db)] == [ticket_id]
             assert list_customer_tickets(bob, db) == []
             with pytest.raises(HTTPException) as denied:
                 customer_ticket(ticket_id, bob, db)
             assert denied.value.status_code == 404
 
-            assert [item["id"] for item in list_reviewer_tickets(reviewer1, db, "queued", "unassigned")] == [ticket_id]
+            assigned_id = db.get(Ticket, ticket_id).assigned_reviewer_id
+            assert assigned_id in {reviewer1.user.id, reviewer2.user.id}
+            if assigned_id != reviewer1.user.id:
+                reviewer1, reviewer2 = reviewer2, reviewer1
+            assert list_reviewer_tickets(reviewer1, db, "queued", "unassigned") == []
+            assert [item["id"] for item in list_reviewer_tickets(reviewer1, db, "assigned", "mine")] == [ticket_id]
             inspected = reviewer_ticket(ticket_id, reviewer1, db)
             assert inspected["messages"][0]["content"] == "Where is my order?"
             assert "Where is my order?" in inspected["summary"]

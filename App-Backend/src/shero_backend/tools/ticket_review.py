@@ -71,7 +71,7 @@ def save_review(
         record = ticket_repo.get_ticket(session, ticket_id)
         if record is None:
             raise ValueError("Ticket not found.")
-        if record.status == "queued":
+        if record.status in {"queued", "assigned", "reassigned"}:
             now = datetime.now(timezone.utc).replace(tzinfo=None)
             ticket_repo.update_ticket(
                 session,

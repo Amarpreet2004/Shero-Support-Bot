@@ -25,7 +25,8 @@ flowchart TD
 | Module | Responsibility | Key Files |
 |---|---|---|
 | Root App & Config | `st.navigation` routing (`/customer`, `/reviewer`, `/admin`), cookie restore, root `.env` & API URL config | [`app.py`](./src/shero_frontend/app.py), [`config.py`](./src/shero_frontend/config.py) |
-| Auth Cookies | Save, load, and clear refresh-token cookies across reloads | [`auth_cookie.py`](./src/shero_frontend/auth_cookie.py) |
+| Auth Cookies | Save, load, and clear encrypted refresh-token cookies when `COOKIE_SECRET_KEY` is configured | [`auth_cookie.py`](./src/shero_frontend/auth_cookie.py) |
+| Background chat | Executor for non-blocking streamed chat requests | [`cache.py`](./src/shero_frontend/cache.py) |
 | HTTP Client | `httpx` wrapper for auth, chat, conversations, tickets, and `/health` | [`api_client.py`](./src/shero_frontend/api_client.py) |
 | UI Helpers | Label/timestamp formatting, ticket status badge styling, correlation ID tracking, error toasts, and header titles | [`helpers.py`](./src/shero_frontend/helpers.py) |
 | [`components/`](./src/shero_frontend/components/) | Sidebar navigation, Recents list with delete button, user footer, CSS text header, and live health check | [`sidebar.py`](./src/shero_frontend/components/sidebar.py) |
@@ -48,16 +49,17 @@ flowchart TD
 2. **Customer Support Chat ([`chat_view.py`](./src/shero_frontend/views/chat_view.py))**:
    - Centered empty state with no header title; active conversations display the conversation title in the top header.
    - Multi-turn Q&A with right-aligned user bubbles, FAQ `Sources` expanders, and an **Escalate to Support Ticket** dialog pinned above `st.chat_input()` via `st.bottom`.
-3. **Customer Tickets ([`tickets_view.py`](./src/shero_frontend/views/tickets_view.py))**:
+3. **Reviewer and admin portals**: `/reviewer` and `/admin` have login and session handling, but show dashboard placeholders; their ticket management interfaces are not implemented.
+4. **Customer Tickets ([`tickets_view.py`](./src/shero_frontend/views/tickets_view.py))**:
    - Ticket list (`GET /tickets`), create-ticket dialog (`POST /tickets`), and ticket detail panel showing published `decision` and `reply` only.
 
 ---
 
 ## 5. Backend Integration
 
-- **Authentication**: Bearer access tokens in `Authorization` headers with refresh-token rotation stored in cookies (`auth_cookie.py`).
+- **Authentication**: Bearer access tokens in `Authorization` headers; refresh tokens are encrypted in cookies when `COOKIE_SECRET_KEY` is configured (`auth_cookie.py`).
 - **Error Handling**: `_parse_response` normalises HTTP errors, `{error_code, message}` payloads, and connection failures into result dictionaries surfaced as toast notifications (`render_api_error`).
-- **Streaming**: Chat currently uses synchronous JSON requests (`/chat`). NDJSON streaming will be added in a separate upcoming commit.
+- **Streaming**: The chat view submits `stream: true` to `/chat`, consumes NDJSON progress/completion events in a background executor, and renders progress in Streamlit.
 
 ---
 
