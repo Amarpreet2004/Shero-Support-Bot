@@ -111,16 +111,18 @@ def render_report(result):
     lines += ["", "## Scope", "",
               "Hand-labeled development queries measure lexical ranking only. "
               "This baseline does not measure the project semantic retriever or generated answers. "
-              "See live_report.md for the live evaluation. "
+              "See ../live/expanded_report.md for the current live evaluation. "
+              "Each query has one original FAQ label. A derived FAQ with the same answer "
+              "can count as a miss, so these scores may understate relevant retrieval. "
               "Single-label precision@k is capped at 1/k. No abstention threshold is evaluated.", ""]
     return "\n".join(lines)
 
 
 def load_cases():
-    return json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+    return json.loads((HERE / "cases" / "cases.json").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
     report = render_report(evaluate(load_cases(), load_faqs()))
-    (HERE / "report.md").write_text(report, encoding="utf-8")
+    (HERE / "results" / "offline" / "report.md").write_text(report, encoding="utf-8")
     print(report.split("## Query results")[0])

@@ -1,31 +1,23 @@
-"""Build and activate the FAQ index for live evaluation."""
+"""Build a separate FAQ index for evaluation."""
 
-from datetime import UTC, datetime
-from uuid import uuid4
+import argparse
+from pathlib import Path
 
-from shero_backend.config.settings import FAQ_CSV_PATH
-from shero_backend.rag.ingestion.index_store import (
-    activate_job, active_job_id, job_dir, read_job, save_job,
-)
-from shero_backend.rag.ingestion.jobs import build_candidate
+from shero_backend.config.settings import CHROMA_DIR, FAQ_CSV_PATH
+from shero_backend.rag.ingestion.faq_pipeline import ingest_faq
 
 
 def main():
-    if active_job_id():
-        print("An active index already exists. Keeping it.")
-        return
-    job_id = uuid4().hex
-    folder = job_dir(job_id)
-    folder.mkdir(parents=True)
-    (folder / "source.csv").write_bytes(FAQ_CSV_PATH.read_bytes())
-    save_job({"id": job_id, "status": "queued", "created_at": datetime.now(UTC).isoformat()})
-    print("Building the FAQ index with Gemini embeddings...", flush=True)
-    build_candidate(job_id)
-    job = read_job(job_id)
-    if job["status"] != "ready":
-        raise SystemExit("Index build failed. Inspect the local job status for details.")
-    activate_job(job_id)
-    print("FAQ index activated.", job.get("indexing"))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--index-dir", type=Path, required=True)
+    parser.add_argument("--csv", type=Path, default=FAQ_CSV_PATH)
+    args = parser.parse_args()
+    if args.index_dir.resolve() == CHROMA_DIR.resolve():
+        raise SystemExit("Choose a separate evaluation directory.")
+    if args.index_dir.exists():
+        raise SystemExit("Choose a new directory to avoid replacing an existing index.")
+    result = ingest_faq(args.csv.read_text(encoding="utf-8-sig"), index_dir=args.index_dir)
+    print(result)
 
 
 if __name__ == "__main__":
