@@ -1,8 +1,10 @@
 """LLM routing for the support graph."""
 import json
+from typing import get_args
 
 from shero_backend.agents.llm import extract_text, get_llm
 from shero_backend.agents.prompts import SYSTEM
+from shero_backend.models.ticket import TicketCategory
 
 
 def tool_schema(name, description, required, optional=()):
@@ -30,10 +32,11 @@ TOOLS = [
     tool_schema(
         "create_ticket",
         "Prepare a ticket draft when the customer wants human support.",
-        ["category", "description", "contact_channel"],
+        ["category", "summary", "contact_channel"],
         ("order_id",),
     ),
 ]
+TOOLS[-1]["function"]["parameters"]["properties"]["category"]["enum"] = list(get_args(TicketCategory))
 TOOL_NAMES = {tool["function"]["name"] for tool in TOOLS}
 
 def supervisor_node(state):
@@ -50,10 +53,13 @@ def supervisor_node(state):
         if results:
             context = [{"role": "user", "content": (
                 "Tool results so far: " + json.dumps(results, default=str) +
-                " Call more tools only if these results do not answer the whole request."
+                " Finish using these results. If information is missing, ask for clarification."
             )}]
-        ai_msg = get_llm().bind_tools(TOOLS).invoke(
-            [{"role": "system", "content": SYSTEM}, *context, *state["messages"]]
+        model = get_llm()
+        if not results:
+            model = model.bind_tools(TOOLS)
+        ai_msg = model.invoke(
+            [{"role": "system", "content": SYSTEM}, *context, *state["messages"][-1:]]
         )
     except Exception:
         if state.get("tool_results"):
@@ -63,7 +69,7 @@ def supervisor_node(state):
             "reply": "I'm having trouble right now. Please try again or ask for human support.",
         }
 
-    calls = ai_msg.tool_calls or []
+    calls = [] if results else (ai_msg.tool_calls or [])
 
     if not calls:
         if results:

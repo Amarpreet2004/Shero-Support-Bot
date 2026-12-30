@@ -67,6 +67,12 @@ def save_tool_result(state, result):
 
 
 def format_result(state):
+    """Format and append the reply in one step within the recursion budget."""
+    result = _format_result(state)
+    return {**result, **finish({**state, **result})}
+
+
+def _format_result(state):
     """Turn a tool result into a customer-facing reply."""
     results = state.get("tool_results", [])
     if len(results) > 1:
@@ -127,6 +133,9 @@ def draft_ticket(state):
         return {"reply": "Please check the order ID or ask to submit the ticket without it."}
     return {
         "pending_ticket": draft,
+        "category": draft["category"],
+        "summary": draft["summary"],
+        "description": draft["description"],
         "ticket_id": f"tkt_{uuid4().hex}",
         "reply": (
             f"{draft['category']}: {draft['description']}. "
@@ -140,7 +149,8 @@ def confirm_ticket(state):
     """Create or cancel the pending ticket based on the customer's reply."""
     answer = ticket_answer(state["messages"][-1]["content"])
     if answer in CANCEL:
-        return {"pending_ticket": None, "ticket_id": None, "reply": "Ticket cancelled."}
+        return {"pending_ticket": None, "ticket_id": None, "category": None,
+                "summary": None, "description": None, "reply": "Ticket cancelled."}
     if answer not in CONFIRM:
         return {"reply": "Reply yes to submit the ticket or no to cancel."}
     ticket_id = state["ticket_id"]
@@ -165,4 +175,4 @@ def closed_node(_state):
 def finish(state):
     """Append the assistant reply to graph message history."""
     reply = {"role": "assistant", "content": state["reply"]}
-    return {"messages": [*state["messages"], reply]}
+    return {"messages": [*state.get("messages", []), reply]}

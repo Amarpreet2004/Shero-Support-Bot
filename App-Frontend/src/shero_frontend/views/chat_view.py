@@ -119,8 +119,15 @@ def _render_sources(sources: list[Any]) -> None:
     if not sources:
         return
     with st.expander(f"Sources ({len(sources)})", expanded=False):
-        for source_id in sources:
-            st.markdown(f"- `{source_id}`")
+        for source in sources:
+            if isinstance(source, dict):
+                st.markdown(f"**{source.get('id', '')}**")
+                if isinstance(source.get("similarity"), (int, float)):
+                    st.caption(f"Confidence score (retrieval similarity): {source['similarity']:.0%}")
+                if source.get("text"):
+                    st.write(source["text"])
+            else:
+                st.markdown(f"- `{source}`")
 
 
 @st.dialog("Escalate to Support Ticket")

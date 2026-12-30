@@ -33,6 +33,8 @@ def _customer_ticket(ticket: Ticket) -> dict:
     published = ticket.reply_published_at is not None
     return {"id": ticket.id, "conversation_id": ticket.conversation_id,
             "order_id": ticket.order_id, "status": ticket.status,
+            "category": ticket.category, "summary": ticket.summary,
+            "description": ticket.description,
             "decision": ticket.decision if published else None,
             "reply": ticket.public_reply if published else None,
             "reply_published_at": ticket.reply_published_at,

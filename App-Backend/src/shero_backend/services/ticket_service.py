@@ -1,14 +1,45 @@
 """Shared ticket creation and automatic reviewer assignment."""
 
 from sqlalchemy.orm import Session
+from typing import get_args
 
 from shero_backend.config.ids import new_ticket_id
+from shero_backend.models.ticket import TicketCategory
 from shero_backend.repositories import conversations, tickets, users
 from shero_backend.services.conversation_service import _validate_customer
 from shero_backend.services.conversation_summary import summarize_conversation
 from shero_backend.services.order_service import get_customer_order
 
 OPEN_STATUSES = ("queued", "assigned", "reassigned", "in_review", "pending_customer", "pending_action")
+
+
+def normalize_summary(summary: str) -> str:
+    """Keep the summary longer than its short description."""
+    summary = " ".join(summary.split())
+    if len(summary.removeprefix("Customer: ").split()) < 9:
+        summary += " Customer requests assistance with this support issue."
+    return summary
+
+
+def ticket_description(summary: str) -> str:
+    """Make a six to eight word description from the summary."""
+    words = summary.removeprefix("Customer: ").split()
+    return " ".join(words[:8])
+
+
+def ticket_category(summary: str) -> TicketCategory:
+    """Choose a category for tickets created without an agent draft."""
+    text = summary.lower()
+    for category, words in (
+        ("Product issue", ("damaged", "defective", "broken", "wrong product", "not working")),
+        ("Return or refund issue", ("return", "refund")),
+        ("Delivery issue", ("delivery", "delayed", "shipping", "tracking", "dispatch", "late")),
+        ("Payment or account issue", ("payment", "invoice", "account")),
+        ("Order or cancellation issue", ("cancel", "order")),
+    ):
+        if any(word in text for word in words):
+            return category
+    return "Support or other issue"
 
 
 def create_ticket(db: Session, *, customer_id: str, conversation_id: str,
@@ -34,19 +65,21 @@ def create_ticket(db: Session, *, customer_id: str, conversation_id: str,
     if draft and not conversations.list_messages(db, conversation_id):
         conversations.add_message(
             db, conversation_id, "customer",
-            f"{draft['category']}: {draft['description']} "
+            f"{draft['category']}: {draft['summary']} "
             f"(preferred channel: {draft['contact_channel']})", intent="create_ticket",
         )
-    summary = summarize_conversation(db, conversation_id, customer_id)
-    if draft:
-        summary += (f" | Category: {draft['category']} | Description: {draft['description']}"
-                    f" | Preferred contact channel: {draft['contact_channel']}")
+    summary = normalize_summary(draft["summary"] if draft else summarize_conversation(db, conversation_id, customer_id))
+    category = draft["category"] if draft else ticket_category(summary)
+    if category not in get_args(TicketCategory):
+        raise ValueError("Invalid ticket category")
+    description = ticket_description(summary)
     reviewer = users.least_busy_reviewer(db, OPEN_STATUSES)
     
     status = "assigned" if reviewer else "queued"
     record = tickets.create_ticket(
         db, id=ticket_id, customer_id=customer_id, conversation_id=conversation_id,
         order_id=order_id, status=status, summary=summary,
+        category=category, description=description,
         assigned_reviewer_id=reviewer.id if reviewer else None,
     )
     

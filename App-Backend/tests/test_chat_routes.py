@@ -36,15 +36,15 @@ def test_review_graph_starts_with_streamed_updates(monkeypatch):
 
 
 def test_chat_history_and_ownership(tmp_path, monkeypatch):
-    """Save source IDs and keep each conversation private to its owner."""
+    """Save FAQ citations and keep each conversation private to its owner."""
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
     class FakeGraph:
         def stream(self, state, config, stream_mode):
             yield {"format_result": {
                 "reply": f"Approved answer: {state['messages'][-1]['content']}",
                 "tool_results": [
-                    {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-1"}]}},
-                    {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-2"}]}},
+                    {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-1", "answer": "Return within seven days.", "similarity": 0.85}]}},
+                    {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-2", "answer": "Keep the packaging."}]}},
                 ],
             }}
 
@@ -68,7 +68,11 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             alice, bob = auth_for("alice"), auth_for("bob")
             first = chat(ChatRequest(message="Where is my order?", stream=False), alice, db)
             conversation_id = first["conversation_id"]
-            assert first["sources"] == ["FAQ-1", "FAQ-2"]
+            expected_sources = [
+                {"id": "FAQ-1", "text": "Return within seven days.", "similarity": 0.85},
+                {"id": "FAQ-2", "text": "Keep the packaging.", "similarity": None},
+            ]
+            assert first["sources"] == expected_sources
             assert [item["id"] for item in conversations(alice, db)] == [conversation_id]
             created_at = conversations(alice, db)[0]["created_at"]
             utc_now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -79,8 +83,8 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             assert second["conversation_id"] == conversation_id
             history = conversation_messages(conversation_id, alice, db)
             assert [item["sender"] for item in history] == ["customer", "assistant", "customer", "assistant"]
-            assert history[1]["sources"] == ["FAQ-1", "FAQ-2"]
-            assert history[3]["sources"] == ["FAQ-1", "FAQ-2"]
+            assert history[1]["sources"] == expected_sources
+            assert history[3]["sources"] == expected_sources
 
             with pytest.raises(HTTPException) as denied:
                 conversation_messages(conversation_id, bob, db)
