@@ -120,6 +120,8 @@ def _clear_auth_session() -> None:
     st.session_state["active_view"] = "login"
     st.session_state["active_conversation_id"] = ""
     st.session_state["selected_ticket_id"] = ""
+    st.session_state["selected_reviewer_ticket_id"] = ""
+    st.session_state["reviewer_drafts"] = {}
 
 
 @st.fragment
@@ -248,6 +250,20 @@ def render_admin_nav() -> None:
 
 
 @st.fragment
+def render_reviewer_nav() -> None:
+    active_view = str(st.session_state.get("active_view", "reviewer_tickets"))
+    if st.button(
+        "My Tickets",
+        icon=":material/assignment_ind:",
+        width="stretch",
+        type=_nav_button_type(active_view, "reviewer_tickets"),
+        key="nav_reviewer_tickets",
+    ):
+        _set_active_view("reviewer_tickets")
+        st.rerun()
+
+
+@st.fragment
 def render_user_footer() -> None:
     user = st.session_state.get("user", {})
     portal = str(st.session_state.get("portal", "customer"))
@@ -314,6 +330,8 @@ def render_sidebar() -> None:
             render_customer_nav()
         elif portal == "admin":
             render_admin_nav()
+        elif portal == "reviewer":
+            render_reviewer_nav()
         with st.container(key="sidebar_footer"):
             render_user_footer()
             render_health_status()
