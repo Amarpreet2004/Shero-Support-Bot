@@ -1,27 +1,32 @@
 """Validate and save confirmed support tickets using the repository schema."""
 
 from sqlalchemy.orm import Session
+from typing import get_args
 
+from shero_backend.models.ticket import TicketCategory
 from shero_backend.repositories.database import SessionLocal
-from shero_backend.services.ticket_service import create_ticket as create_ticket_service
+from shero_backend.services.ticket_service import create_ticket as create_ticket_service, normalize_summary, ticket_description
 
 
 def prepare_ticket(draft: dict) -> dict:
+    """Validate a proposed ticket and derive its short description."""
     ticket = {}
 
-    for field in ("category", "description", "contact_channel", "order_id"):
+    for field in ("category", "summary", "contact_channel", "order_id"):
         value = draft.get(field, "")
         if not isinstance(value, str):
             raise TypeError(f"{field} must be text.")
         ticket[field] = value.strip()
 
-    if not ticket["category"] or not ticket["description"]:
-        raise ValueError("Please provide the issue category and a short description.")
+    if ticket["category"] not in get_args(TicketCategory) or not ticket["summary"]:
+        raise ValueError("Please provide a valid issue category and summary.")
+    ticket["summary"] = normalize_summary(ticket["summary"])
 
     if ticket["contact_channel"] not in {"chat", "email", "phone"}:
         raise ValueError("Which contact channel do you prefer: chat, email, or phone?")
 
     ticket["order_id"] = ticket["order_id"].upper()
+    ticket["description"] = ticket_description(ticket["summary"])
     return ticket
 
 

@@ -1,8 +1,10 @@
 """LLM routing for the support graph."""
 import json
+from typing import get_args
 
 from shero_backend.agents.llm import extract_text, get_llm
 from shero_backend.agents.prompts import SYSTEM
+from shero_backend.models.ticket import TicketCategory
 
 
 def tool_schema(name, description, required, optional=()):
@@ -30,10 +32,11 @@ TOOLS = [
     tool_schema(
         "create_ticket",
         "Prepare a ticket draft when the customer wants human support.",
-        ["category", "description", "contact_channel"],
+        ["category", "summary", "contact_channel"],
         ("order_id",),
     ),
 ]
+TOOLS[-1]["function"]["parameters"]["properties"]["category"]["enum"] = list(get_args(TicketCategory))
 TOOL_NAMES = {tool["function"]["name"] for tool in TOOLS}
 
 def supervisor_node(state):

@@ -78,7 +78,8 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     if not isinstance(answer, str) or not answer.strip():
         raise ValueError("LangGraph returned an empty reply")
     sources = [
-        str(match["article_id"])
+        {"id": str(match["article_id"]), "text": str(match.get("answer") or ""),
+         "similarity": match.get("similarity")}
         for item in tool_results
         for match in item.get("result", {}).get("matches", [])
         if isinstance(match, dict) and match.get("article_id")

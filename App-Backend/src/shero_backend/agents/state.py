@@ -1,6 +1,7 @@
 """State definitions for the customer chat and ticket review graphs."""
 
 from typing import Annotated, TypedDict
+from shero_backend.models.ticket import TicketCategory
 
 
 def merge_tool_results(previous, new):
@@ -19,6 +20,9 @@ class ChatState(TypedDict, total=False):
     tool_attempts: dict
     reply: str
     pending_ticket: dict | None
+    category: TicketCategory | None
+    summary: str | None
+    description: str | None
     ticket_id: str | None
     chat_closed: bool
     failures: int
