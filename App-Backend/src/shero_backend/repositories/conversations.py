@@ -12,7 +12,8 @@ def get_conversation(db: Session, conversation_id: str, customer_id: str) -> Con
     return db.scalar(select(Conversation).where(Conversation.id == conversation_id, Conversation.customer_id == customer_id))
 
 def list_conversations(db: Session, customer_id: str) -> list[Conversation]:
-    return list(db.scalars(select(Conversation).where(Conversation.customer_id == customer_id).order_by(Conversation.id)))
+    tie_breaker = literal_column("conversations.rowid") if db.get_bind().dialect.name == "sqlite" else Conversation.id
+    return list(db.scalars(select(Conversation).where(Conversation.customer_id == customer_id).order_by(Conversation.created_at.desc(), tie_breaker.desc())))
 
 def add_message(db: Session, conversation_id: str, sender: str, content: str, **metadata) -> Message:
     message = Message(conversation_id=conversation_id, sender=sender, content=content, **metadata)
