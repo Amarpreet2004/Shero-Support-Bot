@@ -16,7 +16,7 @@ load_dotenv()
 FAQ_CSV = BACKEND_DIR / "data" / "knowledge_base" / "faq.csv"
 
 
-def test_ingestion():
+def test_ingestion(tmp_path, monkeypatch):
 
     print("STEP 1: Loading FAQ data...")
     df = load_faq(FAQ_CSV)
@@ -37,16 +37,16 @@ def test_ingestion():
     print("First chunk:", chunks[0])
 
     print("STEP 4: Generating Gemini embeddings...")
+    monkeypatch.setattr("shero_backend.rag.ingestion.embeddings.embed_texts", lambda texts: [[0.1, 0.2, 0.3] for _ in texts])
     vectors = generate_embeddings(chunks)
     print("Generated vectors:", len(vectors))
 
     print("STEP 5: Upserting into ChromaDB...")
-    result = upsert_chunks(chunks, vectors)
+    result = upsert_chunks(chunks, vectors, index_dir=tmp_path / "chroma")
+    assert result["total"] == len(chunks)
 
     print("ChromaDB result:", result)
 
     print("INGESTION TEST COMPLETED!")
 
 
-if __name__ == "__main__":
-    test_ingestion()

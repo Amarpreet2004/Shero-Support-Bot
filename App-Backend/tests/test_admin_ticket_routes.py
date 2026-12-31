@@ -16,8 +16,8 @@ from shero_backend.api.routes.auth import (
     login, register, reviewer_login,
 )
 from shero_backend.api.routes.tickets import (
-    CreateTicketRequest, DraftRequest, create_ticket, customer_ticket,
-    publish_reply, save_draft,
+    CreateTicketRequest, ReviewRequest, create_ticket, customer_ticket,
+    publish_reply,
 )
 from shero_backend.models.user import User
 from shero_backend.repositories import conversations
@@ -77,15 +77,14 @@ def test_admin_ticket_management_and_audit(tmp_path, monkeypatch):
                 update_ticket(ticket_id, UpdateTicketRequest(published_reply="Too early"), admin, db)
             assert denied.value.status_code == 409
 
-            save_draft(ticket_id, DraftRequest(decision="replacement", draft_reply="Replacement approved"), reviewer_auth, db)
-            publish_reply(ticket_id, reviewer_auth, db)
+            publish_reply(ticket_id, ReviewRequest(decision="replacement", reply="Replacement approved"), reviewer_auth, db)
             changed = update_ticket(ticket_id, UpdateTicketRequest(status="resolved",
                                 published_reply="Replacement has shipped"), admin, db)
             assert changed["status"] == "resolved"
             assert customer_ticket(ticket_id, alice, db)["reply"] == "Replacement has shipped"
             actions = [entry["action"] for entry in ticket_audit(ticket_id, admin, db)]
             assert set(actions[:2]) == {"created", "assigned"}
-            assert actions[2:] == ["draft_saved", "published", "updated"]
+            assert actions[2:] == ["published", "updated"]
             with pytest.raises(HTTPException) as missing:
                 ticket_audit("missing", admin, db)
             assert missing.value.status_code == 404

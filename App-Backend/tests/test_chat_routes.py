@@ -1,38 +1,39 @@
 """Conversation route behavior with an isolated SQLite database."""
 
-import pytest
 from datetime import datetime, timezone
+
+import pytest
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
-
 from shero_backend.api.main import app
-from shero_backend.api.routes.auth import LoginRequest, RegisterRequest, current_user, login, register
+from shero_backend.api.routes.auth import (
+    LoginRequest,
+    RegisterRequest,
+    current_user,
+    login,
+    register,
+)
 from shero_backend.api.routes.chat import (
-    ChatRequest, MessageRequest, chat, conversation_messages, conversations,
+    ChatRequest,
+    MessageRequest,
+    chat,
+    conversation_messages,
+    conversations,
+    get_conversation_intent,
+    conversation_summary,
     send_conversation_message,
 )
 from shero_backend.repositories.database import init_db, make_engine
 from shero_backend.services import chat_service
+from sqlalchemy.orm import Session
 
 
-def test_review_graph_starts_with_streamed_updates(monkeypatch):
-    """Consume review graph updates instead of invoking the graph."""
-    calls = []
-
-    class FakeReviewGraph:
-        def stream(self, state, *, config, stream_mode):
-            calls.append((state, config, stream_mode))
-            yield {"__interrupt__": "waiting for reviewer"}
-
-        def invoke(self, *args, **kwargs):
-            raise AssertionError("Graph invoke should not be used")
-
-    monkeypatch.setattr(chat_service, "build_review_graph", lambda checkpointer: FakeReviewGraph())
+def test_review_is_owned_by_reviewer_api(monkeypatch):
+    """Ticket confirmation no longer starts an orphaned review graph."""
     monkeypatch.setattr(chat_service, "build_chat_graph", lambda checkpointer, start_review: start_review)
     start_review = chat_service._get_chat_graph.__wrapped__()
     start_review("tkt_123")
-    assert calls == [({"ticket_id": "tkt_123"}, {"configurable": {"thread_id": "tkt_123"}}, "updates")]
+    assert start_review("tkt_456") is None
 
 
 def test_chat_history_and_ownership(tmp_path, monkeypatch):
@@ -42,6 +43,7 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
         def stream(self, state, config, stream_mode):
             yield {"format_result": {
                 "reply": f"Approved answer: {state['messages'][-1]['content']}",
+                "intent": "order_status" if "order" in state['messages'][-1]['content'] else "faq",
                 "tool_results": [
                     {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-1", "answer": "Return within seven days.", "similarity": 0.85}]}},
                     {"name": "search_faq", "result": {"matches": [{"article_id": "FAQ-2", "answer": "Keep the packaging."}]}},
@@ -69,8 +71,8 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             first = chat(ChatRequest(message="Where is my order?", stream=False), alice, db)
             conversation_id = first["conversation_id"]
             expected_sources = [
-                {"id": "FAQ-1", "text": "Return within seven days.", "similarity": 0.85},
-                {"id": "FAQ-2", "text": "Keep the packaging.", "similarity": None},
+                {"id": "FAQ-1", "title": "", "text": "Return within seven days.", "similarity": 0.85},
+                {"id": "FAQ-2", "title": "", "text": "Keep the packaging.", "similarity": None},
             ]
             assert first["sources"] == expected_sources
             assert [item["id"] for item in conversations(alice, db)] == [conversation_id]
@@ -85,12 +87,79 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             assert [item["sender"] for item in history] == ["customer", "assistant", "customer", "assistant"]
             assert history[1]["sources"] == expected_sources
             assert history[3]["sources"] == expected_sources
+            assert [item["intent"] for item in history] == ["order_status", None, "faq", None]
+            assert get_conversation_intent(conversation_id, alice, db)["intent"] == "faq"
+            assert "Where is my order?" in conversation_summary(conversation_id, alice, db)["summary"]
+            assert "attachment" in conversation_summary(conversation_id, alice, db, download=True).headers["content-disposition"]
 
             with pytest.raises(HTTPException) as denied:
                 conversation_messages(conversation_id, bob, db)
             assert denied.value.status_code == 404
             with pytest.raises(HTTPException) as denied:
+                get_conversation_intent(conversation_id, bob, db)
+            assert denied.value.status_code == 404
+            with pytest.raises(HTTPException) as denied:
                 send_conversation_message(conversation_id, MessageRequest(message="Hi", stream=False), bob, db)
             assert denied.value.status_code == 404
+    finally:
+        engine.dispose()
+
+
+def test_secrets_are_redacted_before_graph_and_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
+    seen = []
+
+    class FakeGraph:
+        def stream(self, state, config, stream_mode):
+            seen.append(state["messages"][-1]["content"])
+            yield {"format_result": {"reply": "How can I help?", "intent": "unknown"}}
+
+    monkeypatch.setattr(chat_service, "_get_chat_graph", lambda: FakeGraph())
+    engine = make_engine(tmp_path / "redaction.db")
+    init_db(engine)
+    try:
+        with Session(engine) as db:
+            register(RegisterRequest(user_name="alice", user_email="alice@example.com", password="secret123"), db)
+            pair = login(LoginRequest(user_name="alice", password="secret123"), db)
+            auth = current_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=pair["access_token"]), db)
+            response = chat(ChatRequest(message="My OTP is 123456", stream=False), auth, db)
+            history = conversation_messages(response["conversation_id"], auth, db)
+            assert "123456" not in seen[0]
+            assert all("123456" not in item["content"] for item in history)
+            assert "don't share" in response["answer"]
+            response = send_conversation_message(response["conversation_id"], MessageRequest(message="I will sue you", stream=False), auth, db)
+            assert "human support" in response["answer"].lower()
+            assert len(seen) == 1
+    finally:
+        engine.dispose()
+
+
+def test_ticket_context_survives_graph_restart(tmp_path, monkeypatch):
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
+
+    class FirstGraph:
+        def stream(self, state, config, stream_mode):
+            yield {"draft_ticket": {"reply": "Confirm?", "pending_ticket": {"summary": "Damaged"},
+                                     "ticket_id": "tkt_1", "intent": "complaint"}}
+
+    class RestartedGraph:
+        def stream(self, state, config, stream_mode):
+            assert state["pending_ticket"] == {"summary": "Damaged"}
+            assert state["ticket_id"] == "tkt_1"
+            yield {"confirm_ticket": {"reply": "Submitted", "chat_closed": True,
+                                       "pending_ticket": None, "intent": "human_handoff"}}
+
+    engine = make_engine(tmp_path / "restart.db")
+    init_db(engine)
+    try:
+        with Session(engine) as db:
+            register(RegisterRequest(user_name="alice", user_email="alice@example.com", password="secret123"), db)
+            pair = login(LoginRequest(user_name="alice", password="secret123"), db)
+            auth = current_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=pair["access_token"]), db)
+            monkeypatch.setattr(chat_service, "_get_chat_graph", lambda: FirstGraph())
+            first = chat(ChatRequest(message="My item is damaged", stream=False), auth, db)
+            monkeypatch.setattr(chat_service, "_get_chat_graph", lambda: RestartedGraph())
+            second = send_conversation_message(first["conversation_id"], MessageRequest(message="yes", stream=False), auth, db)
+            assert second["answer"] == "Submitted"
     finally:
         engine.dispose()

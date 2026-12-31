@@ -1,4 +1,4 @@
-﻿"""Direct admin FAQ ingestion and retrieval tests."""
+"""Direct admin FAQ ingestion and retrieval tests."""
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -20,7 +20,7 @@ def test_admin_can_replace_and_search_faq_index(tmp_path, monkeypatch):
     monkeypatch.setattr(semantic_retriever, "CHROMA_DIR", index_dir)
     monkeypatch.setattr(semantic_retriever, "embed_texts", lambda texts, **kwargs: [[0.1, 0.2, 0.3]])
     monkeypatch.setattr(faq_pipeline, "generate_embeddings", lambda chunks: [[0.1, 0.2, 0.3] for _ in chunks])
-    monkeypatch.setattr(faq_pipeline, "upsert_chunks", lambda chunks, vectors, **kwargs: upsert_chunks(chunks, vectors, index_dir=index_dir, **kwargs))
+    monkeypatch.setattr(faq_pipeline, "upsert_chunks", lambda chunks, vectors, **kwargs: upsert_chunks(chunks, vectors, **{**kwargs, "index_dir": index_dir}))
     engine = make_engine(tmp_path / "admin.db")
     init_db(engine)
 
