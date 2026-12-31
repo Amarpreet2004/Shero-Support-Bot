@@ -178,9 +178,14 @@ def publish_reply(ticket_id: str, auth: Annotated[AuthContext, Depends(current_r
     if not ticket.decision or not ticket.public_reply:
         raise HTTPException(422, "Decision and draft reply are required")
     ticket.reply_published_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    ticket.status = {"more_information_needed": "pending_customer",
-                     "out_of_policy": "rejected"}.get(ticket.decision, "pending_action")
-    if ticket.status == "rejected":
+    ticket.status = {
+        "refund": "resolved",
+        "return": "resolved",
+        "replacement": "resolved",
+        "more_information_needed": "pending_customer",
+        "out_of_policy": "rejected",
+    }.get(ticket.decision, "pending_action")
+    if ticket.status in {"rejected", "resolved"}:
         ticket.resolved_at = ticket.reply_published_at
     tickets.record_audit(db, ticket.id, auth.user.id, "published",
                          {"status": ticket.status, "decision": ticket.decision,

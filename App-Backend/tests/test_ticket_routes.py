@@ -90,7 +90,7 @@ def test_customer_and_reviewer_ticket_flow(tmp_path, monkeypatch):
             assert denied.value.status_code == 403
 
             published = publish_reply(ticket_id, reviewer1, db)
-            assert published["status"] == "pending_action"
+            assert published["status"] == "resolved"
             customer_view = customer_ticket(ticket_id, alice, db)
             assert customer_view["reply"] == "Replacement approved."
             assert customer_view["decision"] == "replacement"
