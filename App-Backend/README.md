@@ -148,3 +148,16 @@ SQLite timestamps are stored as naive UTC. JWT claims and seed CSV timestamps
 also use UTC. Databases containing prior IST timestamps must be recreated or
 migrated separately because their timezone cannot be inferred from stored
 values.
+
+### Admin support analytics
+
+`GET /admin/monitor` requires an admin bearer token and accepts optional
+`start_date` and `end_date` (`YYYY-MM-DD`, inclusive UTC). The Analytics page
+uses the endpoint to display customer-message intent counts and percentages,
+tickets created for human support, the ticket resolution rate, and currently
+open tickets. Ticket metrics use the ticket creation date to select the cohort
+and each ticket's current status; they are not a historical status snapshot.
+Resolution is resolved tickets divided by tickets in recognized open, resolved,
+or rejected states, and is not a measure of confirmed customer chat resolution.
+Missing intent labels count as `unknown`. The endpoint also retains its original
+monitor fields, which are all-time values for backward compatibility.
