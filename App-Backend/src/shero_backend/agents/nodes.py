@@ -75,29 +75,40 @@ def format_result(state):
 def _format_result(state):
     """Turn a tool result into a customer-facing reply."""
     results = state.get("tool_results", [])
-    if len(results) > 1:
-        context = json.dumps(results, default=str)
-        fallback = (FAQ_MISS_FALLBACK if not any(item["result"].get("found") for item in results)
-                    else "I couldn't complete the answer. Would you like human support?")
-        return {"reply": format_with_llm(context, state.get("messages", []), fallback=fallback), "failures": 0}
     if not results:
-        return {"reply": state.get("reply") or "Could you clarify what you need?"}
+        intent = state.get("intent")
+        if intent == "faq":
+            return {"reply": FAQ_MISS_FALLBACK, "failures": state.get("failures", 0) + 1, "outcome": "fallback"}
+        if intent == "greeting":
+            return {"reply": "Hello! How can I help you today?", "outcome": "answered"}
+        if intent == "order_status":
+            return {"reply": "Please provide your order ID so I can check it.", "outcome": "pending"}
+        if intent in {"complaint", "human_handoff"}:
+            return {"reply": "I can help prepare a request for human review. Please describe the issue and your preferred contact channel: chat, email, or phone.", "outcome": "pending"}
+        return {"reply": "Could you clarify what you need? You can also ask for human support.", "outcome": "pending"}
+    if len(results) > 1:
+        parts = [_format_result({**state, "tool_results": [item]}) for item in results]
+        failed = any(part.get("outcome") == "fallback" for part in parts)
+        failures = state.get("failures", 0) + 1 if failed else 0
+        reply = "\n\n".join(part["reply"] for part in parts)
+        if failed and failures >= 2 and "human support" not in reply.lower():
+            reply += " Would you like human support?"
+        return {"reply": reply, "failures": failures, "outcome": "fallback" if failed else "answered"}
     result = results[0]["result"]
     route = results[0]["name"]
     if not result["found"]:
         failures = state.get("failures", 0) + 1
         if route == "search_faq":
-            reply = format_with_llm(FAQ_MISS_PROMPT, state.get("messages", []), fallback=FAQ_MISS_FALLBACK)
-            return {"reply": reply, "failures": failures}
+            return {"reply": FAQ_MISS_FALLBACK, "failures": failures, "outcome": "fallback"}
         reply = result["message"]
         if failures >= 2 and "human support" not in reply:
             reply = f"{reply} Would you like human support?"
-        return {"reply": reply, "failures": failures}
+        return {"reply": reply, "failures": failures, "outcome": "fallback"}
 
     if route == "list_orders":
         orders = result["orders"]
         if not orders:
-            return {"reply": "You have no orders.", "failures": 0}
+            return {"reply": "You have no orders.", "failures": 0, "outcome": "answered"}
         labels = {
             "order_id": "Order number", "product_name": "Product name",
             "order_status": "Status", "order_date": "Ordered date",
@@ -107,7 +118,7 @@ def _format_result(state):
                       for key, label in labels.items())
             for order in orders
         )
-        return {"reply": reply, "failures": 0}
+        return {"reply": reply, "failures": 0, "outcome": "answered"}
 
     if route == "search_faq":
         matches = result.get("matches") or [result]
@@ -116,11 +127,12 @@ def _format_result(state):
             f"({match['source']}, similarity {match['similarity']:.3f})"
             for match in matches
         )
-        return {"reply": format_with_llm(context, state.get("messages", [])), "failures": 0}
+        return {"reply": context, "failures": 0, "outcome": "answered"}
 
-    date = result["estimated_delivery_date"] or "unavailable"
-    context = f"{result['order_id']}: {result['status']}. Estimated delivery: {date}."
-    return {"reply": format_with_llm(context, state.get("messages", [])), "failures": 0}
+    date = result.get("estimated_delivery_date") or "unavailable"
+    event = result.get("last_event") or "unavailable"
+    context = f"{result['order_id']}: {result.get('status') or 'unavailable'}. Estimated delivery: {date}. Last event: {event}."
+    return {"reply": context, "failures": 0, "outcome": "answered"}
 
 
 def draft_ticket(state):
@@ -150,10 +162,10 @@ def confirm_ticket(state):
     answer = ticket_answer(state["messages"][-1]["content"])
     if answer in CANCEL:
         return {"pending_ticket": None, "ticket_id": None, "category": None,
-                "summary": None, "description": None, "reply": "Ticket cancelled."}
+                "summary": None, "description": None, "reply": "Ticket cancelled.", "intent": "human_handoff"}
     if answer not in CONFIRM:
         return {"pending_ticket": state["pending_ticket"],
-                "reply": "Reply yes to submit the ticket or no to cancel."}
+                "reply": "Reply yes to submit the ticket or no to cancel.", "intent": "unknown"}
     ticket_id = state["ticket_id"]
     draft = dict(state["pending_ticket"])
     if state.get("selected_order_id") is not None:
@@ -167,13 +179,14 @@ def confirm_ticket(state):
     return {
         "pending_ticket": None,
         "chat_closed": True,
+        "intent": "human_handoff",
         "reply": f"Ticket {ticket_id} was forwarded for human review. This chat has ended.",
     }
 
 
 def closed_node(_state):
     """Tell the customer that the chat has ended."""
-    return {"reply": "This chat has ended."}
+    return {"reply": "This chat has ended.", "intent": "unknown"}
 
 
 def finish(state):

@@ -19,6 +19,7 @@ class ChatState(TypedDict, total=False):
     tool_results: Annotated[list, merge_tool_results]
     tool_attempts: dict
     reply: str
+    intent: str
     pending_ticket: dict | None
     selected_order_id: str | None
     category: TicketCategory | None
@@ -27,6 +28,8 @@ class ChatState(TypedDict, total=False):
     ticket_id: str | None
     chat_closed: bool
     failures: int
+    outcome: str
+    llm_unavailable: bool
 
 
 class ReviewState(TypedDict, total=False):

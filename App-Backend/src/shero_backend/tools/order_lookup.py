@@ -27,6 +27,7 @@ def lookup_order(
             "status": order.order_status,
             "product": order.product_name,
             "estimated_delivery_date": order.estimated_delivery_date,
+            "last_event": order.last_event,
         }
 
 
