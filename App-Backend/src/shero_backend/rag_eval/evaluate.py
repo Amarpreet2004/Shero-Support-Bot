@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FAQ_PATH = HERE.parents[1] / "data" / "knowledge_base" / "faq.csv"
+FAQ_PATH = HERE.parents[2] / "data" / "knowledge_base" / "faq.csv"
 
 
 def load_faqs(path=FAQ_PATH):
@@ -119,10 +119,12 @@ def render_report(result):
 
 
 def load_cases():
-    return json.loads((HERE / "cases" / "cases.json").read_text(encoding="utf-8"))
+    return json.loads((HERE / "evaluation_golden_dataset" / "cases.json").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
     report = render_report(evaluate(load_cases(), load_faqs()))
     (HERE / "results" / "offline" / "report.md").write_text(report, encoding="utf-8")
     print(report.split("## Query results")[0])
+    from shero_backend.rag_eval.runner import run_evaluation
+    print(run_evaluation("offline"))

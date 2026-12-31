@@ -9,6 +9,7 @@ from shero_backend.repositories import conversations, tickets, users
 from shero_backend.services.conversation_service import _validate_customer
 from shero_backend.services.conversation_summary import summarize_conversation
 from shero_backend.services.order_service import get_customer_order
+from shero_backend.services.safety import redact
 
 OPEN_STATUSES = ("queued", "assigned", "reassigned", "in_review", "pending_customer", "pending_action")
 
@@ -68,8 +69,8 @@ def create_ticket(db: Session, *, customer_id: str, conversation_id: str,
             f"{draft['category']}: {draft['summary']} "
             f"(preferred channel: {draft['contact_channel']})", intent="create_ticket",
         )
-    summary = (draft["summary"] if draft and draft.get("full_history") else
-               normalize_summary(draft["summary"] if draft else summarize_conversation(db, conversation_id, customer_id)))
+    summary = (redact(draft["summary"])[0] if draft and draft.get("full_history") else
+               normalize_summary(redact(draft["summary"])[0] if draft else summarize_conversation(db, conversation_id, customer_id)))
     category = draft["category"] if draft else ticket_category(summary)
     if category not in get_args(TicketCategory):
         raise ValueError("Invalid ticket category")

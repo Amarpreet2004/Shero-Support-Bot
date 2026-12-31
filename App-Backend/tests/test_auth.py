@@ -149,7 +149,7 @@ def test_admin_env_login_and_session(tmp_path, monkeypatch):
             auth = current_admin(credentials, db)
             assert auth.user.role == "admin"
             assert auth.user.password_hash.startswith("$argon2")
-            assert admin_monitor(auth) == {}
+            assert admin_monitor(auth, db)["conversations"] == 0
             with pytest.raises(HTTPException):
                 current_user(credentials, db)
             with pytest.raises(HTTPException):

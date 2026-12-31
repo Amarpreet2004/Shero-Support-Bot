@@ -49,7 +49,7 @@ def test_list_orders_is_customer_scoped_and_contains_details(monkeypatch):
 def test_supervisor_routes_listing_to_graph(monkeypatch):
     class FakeLLM:
         def bind_tools(self, tools):
-            assert any(tool["function"]["name"] == "list_orders" for tool in tools)
+            assert any(tool.name == "list_orders" for tool in tools)
             return self
 
         def invoke(self, messages):

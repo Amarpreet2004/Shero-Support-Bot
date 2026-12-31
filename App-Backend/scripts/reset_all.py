@@ -27,3 +27,6 @@ def main(db_path=DATABASE_PATH):
 
 if __name__ == "__main__":
     main()
+
+
+reset_all = main

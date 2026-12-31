@@ -192,6 +192,9 @@ if __name__ == "__main__":
     (HERE / "results" / "live" / "live_results.json").write_text(
         json.dumps(rows, indent=2), encoding="utf-8"
     )
+    from .dashboard_report import summarize
+    from .runner import save_dashboard_report
+    save_dashboard_report(summarize(rows, "evaluation_golden_dataset/cases.json"), "live")
     summary = report(rows)
     (HERE / "results" / "live" / "live_report.md").write_text(summary, encoding="utf-8")
     print(summary)

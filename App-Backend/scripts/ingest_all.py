@@ -1,5 +1,6 @@
 """Load the project's synthetic CSV data and initialize the FAQ Chroma index."""
 import csv
+import argparse
 import sys
 from datetime import date, datetime
 from decimal import Decimal
@@ -88,6 +89,8 @@ def import_orders(input_path=ORDERS_CSV_PATH, db_path=DATABASE_PATH, session=Non
     def prepare(row, db):
         if row.get("customer_id") and not valid_id(row["customer_id"], "usr"):
             raise ValueError("Invalid customer ID")
+        if row.get("last_event") and len(row["last_event"]) > 255:
+            raise ValueError("Order last event exceeds 255 characters")
         for field in ("order_date", "dispatched_date", "estimated_delivery_date", "delivered_date"):
             if row.get(field): date.fromisoformat(row[field])
         row["quantity"] = int(row["quantity"])
@@ -133,7 +136,7 @@ def import_user_sessions(input_path=USER_SESSIONS_CSV_PATH, db_path=DATABASE_PAT
     """Import the demo session rows; live sessions are created by login."""
     return import_table(UserSession, input_path, db_path, dates=("created_at", "expires_at", "revoked_at"), session=session)
 
-def ingest_all(db_path=DATABASE_PATH, chroma_dir=CHROMA_DIR):
+def ingest_all(db_path=DATABASE_PATH, chroma_dir=CHROMA_DIR, *, index_faq=True):
     """Load missing synthetic rows and index FAQs only when Chroma is empty."""
     engine = make_engine(db_path)
     try:
@@ -144,15 +147,21 @@ def ingest_all(db_path=DATABASE_PATH, chroma_dir=CHROMA_DIR):
                 ("Conversations", import_conversations), ("Messages", import_messages),
                 ("Tickets", import_tickets), ("User sessions", import_user_sessions),
             )}
-        with Path(FAQ_CSV_PATH).open(encoding="utf-8-sig") as faq_file:
-            faq_result = ingest_faq(
-                faq_file.read(), skip_if_indexed=True, index_dir=chroma_dir
-            )
+        if index_faq:
+            with Path(FAQ_CSV_PATH).open(encoding="utf-8-sig") as faq_file:
+                faq_result = ingest_faq(
+                    faq_file.read(), skip_if_indexed=True, index_dir=chroma_dir
+                )
+        else:
+            faq_result = {"skipped": True, "reason": "FAQ indexing disabled; keyword search can use the CSV"}
         return {**tables, "FAQ index": faq_result}
     finally:
         engine.dispose()
 
 
 if __name__ == "__main__":
-    for name, count in ingest_all().items():
+    parser = argparse.ArgumentParser(description="Ingest synthetic data and optionally build the FAQ index.")
+    parser.add_argument("--skip-faq-index", action="store_true", help="Skip remote embeddings for offline setup")
+    args = parser.parse_args()
+    for name, count in ingest_all(index_faq=not args.skip_faq_index).items():
         print(f"{name}: {count}")

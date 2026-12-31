@@ -11,9 +11,8 @@ from shero_backend.api.routes.auth import (
     register, reviewer_login,
 )
 from shero_backend.api.routes.tickets import (
-    CreateTicketRequest, DraftRequest, create_ticket, customer_ticket,
+    CreateTicketRequest, ReviewRequest, create_ticket, customer_ticket,
     list_customer_tickets, list_reviewer_tickets, publish_reply, reviewer_ticket,
-    save_draft,
 )
 from shero_backend.models.user import User
 from shero_backend.models.ticket import Ticket
@@ -22,7 +21,7 @@ from shero_backend.repositories.database import init_db, make_engine
 
 
 def test_customer_and_reviewer_ticket_flow(tmp_path, monkeypatch):
-    """Keep drafts private and publish only through the assigned reviewer."""
+    """Publish a final review only through the assigned reviewer."""
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
     engine = make_engine(tmp_path / "tickets.db")
     init_db(engine)
@@ -77,26 +76,34 @@ def test_customer_and_reviewer_ticket_flow(tmp_path, monkeypatch):
             inspected = reviewer_ticket(ticket_id, reviewer1, db)
             assert inspected["messages"][0]["content"] == "Where is my order?"
             assert "Where is my order?" in inspected["summary"]
-            draft = save_draft(ticket_id, DraftRequest(decision="replacement", draft_reply="Replacement approved."), reviewer1, db)
-            assert draft["draft_reply"] == "Replacement approved."
             assert customer_ticket(ticket_id, alice, db)["reply"] is None
             assert customer_ticket(ticket_id, alice, db)["decision"] is None
-            assert [item["id"] for item in list_reviewer_tickets(reviewer1, db, "in_review", "mine")] == [ticket_id]
+            request = ReviewRequest(decision="replacement", reply="Replacement approved.")
             with pytest.raises(HTTPException) as denied:
-                save_draft(ticket_id, DraftRequest(draft_reply="Changed"), reviewer2, db)
-            assert denied.value.status_code == 403
+                publish_reply(ticket_id, ReviewRequest(decision="replacement", reply="   "), reviewer1, db)
+            assert denied.value.status_code == 422
+            assert customer_ticket(ticket_id, alice, db)["reply"] is None
             with pytest.raises(HTTPException) as denied:
-                publish_reply(ticket_id, reviewer2, db)
+                publish_reply(ticket_id, request, reviewer2, db)
             assert denied.value.status_code == 403
 
-            published = publish_reply(ticket_id, reviewer1, db)
+            published = publish_reply(ticket_id, request, reviewer1, db)
             assert published["status"] == "pending_action"
             customer_view = customer_ticket(ticket_id, alice, db)
             assert customer_view["reply"] == "Replacement approved."
             assert customer_view["decision"] == "replacement"
             assert customer_view["reply_published_at"] is not None
             with pytest.raises(HTTPException) as denied:
-                publish_reply(ticket_id, reviewer1, db)
+                publish_reply(ticket_id, request, reviewer1, db)
             assert denied.value.status_code == 409
+
+            unassigned = create_ticket(CreateTicketRequest(conversation_id=conversation.id), alice, db)
+            unassigned_ticket = db.get(Ticket, unassigned["id"])
+            unassigned_ticket.assigned_reviewer_id = None
+            unassigned_ticket.status = "queued"
+            db.commit()
+            final = publish_reply(unassigned["id"], ReviewRequest(decision="more_information_needed", reply="Please provide details."), reviewer2, db)
+            assert final["assigned_reviewer_id"] == reviewer2.user.id
+            assert final["status"] == "pending_customer"
     finally:
         engine.dispose()
