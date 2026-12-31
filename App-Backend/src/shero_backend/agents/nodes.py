@@ -152,10 +152,14 @@ def confirm_ticket(state):
         return {"pending_ticket": None, "ticket_id": None, "category": None,
                 "summary": None, "description": None, "reply": "Ticket cancelled."}
     if answer not in CONFIRM:
-        return {"reply": "Reply yes to submit the ticket or no to cancel."}
+        return {"pending_ticket": state["pending_ticket"],
+                "reply": "Reply yes to submit the ticket or no to cancel."}
     ticket_id = state["ticket_id"]
+    draft = dict(state["pending_ticket"])
+    if state.get("selected_order_id") is not None:
+        draft["order_id"] = state["selected_order_id"]
     create_ticket(
-        state["pending_ticket"], customer_id=state["customer_id"],
+        draft, customer_id=state["customer_id"],
         conversation_id=state["conversation_id"], ticket_id=ticket_id,
         session_factory=_chat_session_factory,
     )

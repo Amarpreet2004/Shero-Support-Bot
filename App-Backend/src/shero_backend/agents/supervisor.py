@@ -4,6 +4,7 @@ from typing import get_args
 
 from shero_backend.agents.llm import extract_text, get_llm
 from shero_backend.agents.prompts import SYSTEM
+from shero_backend.config.genai import ModelUnavailable
 from shero_backend.models.ticket import TicketCategory
 
 
@@ -61,6 +62,8 @@ def supervisor_node(state):
         ai_msg = model.invoke(
             [{"role": "system", "content": SYSTEM}, *context, *state["messages"][-1:]]
         )
+    except ModelUnavailable:
+        raise
     except Exception:
         if state.get("tool_results"):
             return {"route": "reply"}

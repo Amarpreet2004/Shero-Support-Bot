@@ -20,6 +20,7 @@ class ChatState(TypedDict, total=False):
     tool_attempts: dict
     reply: str
     pending_ticket: dict | None
+    selected_order_id: str | None
     category: TicketCategory | None
     summary: str | None
     description: str | None

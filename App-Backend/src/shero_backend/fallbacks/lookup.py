@@ -1,5 +1,6 @@
 
-def dictionary_lookup(tokens: str, dictionary: dict) -> dict:
+def dictionary_lookup(tokens: list[str], dictionary: dict) -> dict:
+    """Find dictionary entries, skipping words immediately after a negation."""
     matches = {}
     negated = False
     for token in tokens:

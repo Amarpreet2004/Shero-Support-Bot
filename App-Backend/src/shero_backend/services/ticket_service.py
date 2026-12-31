@@ -68,11 +68,16 @@ def create_ticket(db: Session, *, customer_id: str, conversation_id: str,
             f"{draft['category']}: {draft['summary']} "
             f"(preferred channel: {draft['contact_channel']})", intent="create_ticket",
         )
-    summary = normalize_summary(draft["summary"] if draft else summarize_conversation(db, conversation_id, customer_id))
+    summary = (draft["summary"] if draft and draft.get("full_history") else
+               normalize_summary(draft["summary"] if draft else summarize_conversation(db, conversation_id, customer_id)))
     category = draft["category"] if draft else ticket_category(summary)
     if category not in get_args(TicketCategory):
         raise ValueError("Invalid ticket category")
-    description = ticket_description(summary)
+    description = draft.get("description", "").strip() if draft else ticket_description(summary)
+    if not description:
+        description = ticket_description(summary)
+    if not 6 <= len(description.split()) <= 8:
+        raise ValueError("Description must be 6 to 8 words")
     reviewer = users.least_busy_reviewer(db, OPEN_STATUSES)
     
     status = "assigned" if reviewer else "queued"

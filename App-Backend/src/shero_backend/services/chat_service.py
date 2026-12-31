@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from sqlalchemy.orm import Session
 
 from shero_backend.agents.graph import build_chat_graph, build_review_graph, thread_config
+from shero_backend.config.genai import ModelUnavailable
 from shero_backend.repositories import conversations
 from shero_backend.services.conversation_service import _validate_customer, create_title, get_messages, start_conversation
 
@@ -31,7 +32,7 @@ def get_history(db: Session, customer_id: str, conversation_id: str):
 
 
 def handle_message_stream(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
-                          *, graph=None):
+                          *, graph=None, order_id: str | None = None):
     """Stream LangGraph node updates as event dicts and yield the final reply."""
     _validate_customer(db, customer_id)
     message = message.strip()
@@ -55,25 +56,42 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     yield {"event": "step", "label": "Understanding request", "detail": ""}
     result: dict = {}
     tool_results = []
-    for update in (graph or _get_chat_graph()).stream(
-        {
-            "customer_id": customer_id,
-            "conversation_id": conversation.id,
-            "messages": graph_messages,
-            "tool_results": None,
-            "tool_attempts": {},
-            "tool_call": None,
-        },
-        config=thread_config(conversation.id),
-        stream_mode="updates",
-    ):
-        for node_name, node_output in update.items():
-            if isinstance(node_output, dict):
-                result.update(node_output)
-                tool_results.extend(node_output.get("tool_results", []))
-            step = {"label": node_name.replace("_", " ").title(), "detail": ""}
-            steps.append(step)
-            yield {"event": "step", "label": step["label"], "detail": step["detail"]}
+    fallback_data = None
+    ticket_confirmation = False
+    suggested_order_id = None
+    try:
+        for update in (graph or _get_chat_graph()).stream(
+            {
+                "customer_id": customer_id,
+                "conversation_id": conversation.id,
+                "messages": graph_messages,
+                "tool_results": None,
+                "tool_attempts": {},
+                "tool_call": None,
+                "selected_order_id": order_id,
+            },
+            config=thread_config(conversation.id),
+            stream_mode="updates",
+        ):
+            for node_name, node_output in update.items():
+                if isinstance(node_output, dict):
+                    result.update(node_output)
+                    tool_results.extend(node_output.get("tool_results", []))
+                    if node_name in {"draft_ticket", "confirm_ticket"}:
+                        ticket_confirmation = "Reply yes to submit" in node_output.get("reply", "")
+                    if node_name in {"draft_ticket", "confirm_ticket"} and node_output.get("pending_ticket"):
+                        suggested_order_id = node_output["pending_ticket"].get("order_id")
+                step = {"label": node_name.replace("_", " ").title(), "detail": ""}
+                steps.append(step)
+                yield {"event": "step", "label": step["label"], "detail": step["detail"]}
+    except ModelUnavailable:
+        from shero_backend.fallbacks.chat import reply as fallback_reply
+        fallback_result = fallback_reply(db, customer_id, message)
+        result = {"reply": fallback_result["answer"]}
+        tool_results = []
+        fallback_data = fallback_result["fallback"]
+        steps.append({"label": "Model-free support", "detail": ""})
+        yield {"event": "step", "label": "Model-free support", "detail": ""}
     answer = result.get("reply")
     if not isinstance(answer, str) or not answer.strip():
         raise ValueError("LangGraph returned an empty reply")
@@ -84,8 +102,12 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
         for match in item.get("result", {}).get("matches", [])
         if isinstance(match, dict) and match.get("article_id")
     ]
+    if fallback_data is not None:
+        sources = fallback_result["sources"]
     seconds = max(1, round(time.monotonic() - started_at))
-    thinking_json = json.dumps({"steps": steps, "seconds": seconds})
+    thinking_json = json.dumps({"steps": steps, "seconds": seconds,
+                                "fallback": fallback_data, "ticket_confirmation": ticket_confirmation,
+                                "suggested_order_id": suggested_order_id})
     if not any(item.sender == "customer" for item in history) and (not conversation.title or conversation.title == "New conversation"):
         conversation.title = create_title(message)
     conversations.add_message(db, conversation.id, "customer", message)
@@ -93,17 +115,20 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
                               source_type="faq" if sources else None,
                               source_reference=json.dumps(sources) if sources else None,
                               thinking_json=thinking_json)
-    yield {"event": "completed", "conversation_id": conversation.id, "answer": answer, "sources": sources}
+    yield {"event": "completed", "conversation_id": conversation.id, "answer": answer,
+           "sources": sources, "fallback": fallback_data}
 
 
 def handle_message(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
-                   *, graph=None):
+                   *, graph=None, order_id: str | None = None):
     """Run the chat graph, save its reply, and return the final result."""
-    for event in handle_message_stream(db, customer_id, message, conversation_id, graph=graph):
+    for event in handle_message_stream(db, customer_id, message, conversation_id,
+                                       graph=graph, order_id=order_id):
         if event.get("event") == "completed":
             return {
                 "conversation_id": event["conversation_id"],
                 "answer": event["answer"],
                 "sources": event["sources"],
+                "fallback": event.get("fallback"),
             }
     raise ValueError("LangGraph returned an empty reply")

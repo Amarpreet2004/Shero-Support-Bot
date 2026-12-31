@@ -222,6 +222,22 @@ def list_conversations(
     )
 
 
+def list_customer_orders(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Load the signed-in customer's orders for ticket selection."""
+    return _request(
+        "GET",
+        "/orders",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
 def get_conversation_messages(
     access_token: str,
     conversation_id: str,
@@ -262,10 +278,14 @@ def stream_chat_message(
     conversation_id: str | None = None,
     base_url: str = API_BASE_URL,
     timeout: float = 120.0,
+    *,
+    order_id: str | None = None,
 ):
     payload: dict[str, Any] = {"message": message, "stream": True}
     if conversation_id:
         payload["conversation_id"] = conversation_id
+    if order_id is not None:
+        payload["order_id"] = order_id
     try:
         client = _get_client(base_url, timeout)
         with client.stream(
@@ -338,10 +358,18 @@ def create_ticket(
     order_id: str | None = None,
     base_url: str = API_BASE_URL,
     timeout: float = 15.0,
+    *,
+    category: str | None = None,
+    description: str | None = None,
 ) -> dict[str, Any]:
+    """Create a ticket, including customer-entered fallback details when provided."""
     payload: dict[str, Any] = {"conversation_id": conversation_id}
     if order_id and order_id.strip():
         payload["order_id"] = order_id.strip().upper()
+    if category is not None:
+        payload["category"] = category
+    if description is not None:
+        payload["description"] = description.strip()
     return _request(
         "POST",
         "/tickets",
