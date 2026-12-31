@@ -23,7 +23,7 @@ def summarize(rows, source):
                    if method in row.get("retrieval", {})]
         retrieval[method] = {
             "successful_queries": len(results),
-            **{f"{metric}_at_{k}": mean([r["metrics"][str(k)][metric] for r in results])
+            **{f"{metric}_at_{k}": mean([r["metrics"].get(str(k), r["metrics"].get(k))[metric] for r in results])
                for k, metric in ((1, "recall"), (3, "recall"), (5, "recall"),
                                  (5, "precision"), (5, "mrr"), (5, "ndcg"))},
             "mean_seconds": mean([r["seconds"] for r in results]),

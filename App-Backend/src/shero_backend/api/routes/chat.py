@@ -4,7 +4,7 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -15,6 +15,8 @@ from shero_backend.services.conversation_service import (
     get_messages,
     list_conversations,
 )
+from shero_backend.services.intents import conversation_intent
+from shero_backend.services.conversation_summary import summarize_conversation
 
 router = APIRouter(tags=["chat"])
 
@@ -89,7 +91,7 @@ def _message_response(message) -> dict:
     return {"id": message.id, "sender": message.sender, "content": message.content,
             "intent": message.intent, "source_type": message.source_type,
             "sources": sources, "steps": thinking.get("steps", []),
-            "seconds": thinking.get("seconds", 0), "fallback": thinking.get("fallback"),
+            "seconds": thinking.get("seconds", 0), "mode": thinking.get("mode"), "fallback": thinking.get("fallback"),
             "ticket_confirmation": thinking.get("ticket_confirmation", False),
             "suggested_order_id": thinking.get("suggested_order_id"),
             "created_at": message.created_at}
@@ -121,6 +123,33 @@ def conversation_messages(conversation_id: str, auth: Annotated[AuthContext, Dep
     except LookupError:
         raise HTTPException(404, "Conversation not found") from None
     return [_message_response(message) for message in messages]
+
+
+@router.get("/conversations/{conversation_id}/intent")
+def get_conversation_intent(conversation_id: str, auth: Annotated[AuthContext, Depends(current_user)],
+                            db: Annotated[Session, Depends(get_db)]) -> dict:
+    """Calculate the primary intent from the owned conversation's messages."""
+    try:
+        messages = get_messages(db, auth.user.id, conversation_id)
+    except LookupError:
+        raise HTTPException(404, "Conversation not found") from None
+    return {"conversation_id": conversation_id, "intent": conversation_intent(messages)}
+
+
+@router.get("/conversations/{conversation_id}/summary")
+def conversation_summary(conversation_id: str, auth: Annotated[AuthContext, Depends(current_user)],
+                         db: Annotated[Session, Depends(get_db)], download: bool = False):
+    """Preview or download a masked summary of an owned conversation."""
+    try:
+        get_messages(db, auth.user.id, conversation_id)
+        summary = summarize_conversation(db, conversation_id, auth.user.id)
+    except LookupError:
+        raise HTTPException(404, "Conversation not found") from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    if download:
+        return PlainTextResponse(summary, headers={"Content-Disposition": "attachment; filename=conversation-summary.txt"})
+    return {"conversation_id": conversation_id, "summary": summary}
 
 
 @router.post("/conversations/{conversation_id}/messages")

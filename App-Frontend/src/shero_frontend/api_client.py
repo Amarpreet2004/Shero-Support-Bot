@@ -661,3 +661,18 @@ def reviewer_publish_reply(
         headers=_build_bearer_headers(access_token),
         connection_error_message=f"Cannot reach backend at {base_url}",
     )
+
+
+def admin_run_evaluation(access_token: str, kind: str, base_url: str = API_BASE_URL, timeout: float = 3605.0) -> dict[str, Any]:
+    return _request("POST", "/admin/evaluations/run", base_url=base_url, timeout=timeout,
+                    headers=_build_bearer_headers(access_token), json_payload={"kind": kind})
+
+
+def admin_evaluation_reports(access_token: str, base_url: str = API_BASE_URL, timeout: float = 15.0) -> dict[str, Any]:
+    return _request("GET", "/admin/evaluations/reports", base_url=base_url, timeout=timeout,
+                    headers=_build_bearer_headers(access_token))
+
+
+def admin_latest_evaluation_report(access_token: str, base_url: str = API_BASE_URL, timeout: float = 15.0) -> dict[str, Any]:
+    return _request("GET", "/admin/evaluations/reports/latest", base_url=base_url, timeout=timeout,
+                    headers=_build_bearer_headers(access_token))

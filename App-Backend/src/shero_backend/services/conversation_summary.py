@@ -1,5 +1,6 @@
-﻿"""Create a simple summary from a customer's conversation."""
+"""Create a simple summary from a customer's conversation."""
 from shero_backend.repositories.conversations import get_conversation, list_messages
+from shero_backend.services.safety import redact
 
 
 def summarize_conversation(db, conversation_id: str, customer_id: str) -> str:
@@ -13,4 +14,4 @@ def summarize_conversation(db, conversation_id: str, customer_id: str) -> str:
                          if message.sender == "customer" and message.content.strip().lower() not in {"yes", "confirm", "no", "cancel"}]
     if not customer_messages:
         raise ValueError("Cannot summarize a conversation without a customer request")
-    return "Customer: " + " ".join(customer_messages[-2:])[:1000]
+    return redact("Customer: " + " ".join(customer_messages[-2:])[:1000])[0]

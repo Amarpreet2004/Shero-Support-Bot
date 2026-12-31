@@ -14,23 +14,25 @@ def upsert_chunks(chunks, embeddings, index_dir=CHROMA_DIR, *, replace=False):
         name=COLLECTION_NAME,
         embedding_function=None,
         configuration={"hnsw": {"space": "cosine"}}
-    )
+    ) #opens the faq collection
+
 
     counts = defaultdict(int)
     ids, documents, metadatas = [], [], []
+    # set up empty list to organize data for chromadb
 
     for chunk in chunks:
         faq_id = str(chunk["faq_id"])
-        chunk_id = f"{faq_id}_chunk_{counts[faq_id]}"
+        chunk_id = f"{faq_id}_chunk_{counts[faq_id]}" #creating an unique name for this slice like FAQ001_chunk_0
         counts[faq_id] += 1
 
-        ids.append(chunk_id)
-        documents.append(chunk["text"])
+        ids.append(chunk_id)#adds the unique ID to the ids list
+        documents.append(chunk["text"]) #adds the text slice
         metadatas.append({
             "faq_id": faq_id,
             "question": chunk["question"],
             "answer": chunk["answer"]
-        })
+        })#adding the original FAQ details
 
     if replace and not ids:
         raise ValueError("Cannot replace the FAQ index with an empty dataset")
@@ -52,3 +54,4 @@ def upsert_chunks(chunks, embeddings, index_dir=CHROMA_DIR, *, replace=False):
         "indexed": len(ids),
         "total": collection.count()
     }
+#upsert -- insert if 'new', update if already exists

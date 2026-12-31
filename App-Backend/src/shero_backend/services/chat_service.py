@@ -9,22 +9,23 @@ from sqlalchemy.orm import Session
 from shero_backend.agents.graph import build_chat_graph, build_review_graph, thread_config
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.repositories import conversations
-from shero_backend.services.conversation_service import _validate_customer, create_title, get_messages, start_conversation
+from shero_backend.services.conversation_service import (
+    _validate_customer,
+    create_title,
+    get_messages,
+    start_conversation,
+)
+from shero_backend.services.intents import valid_intent
+from shero_backend.services.order_requests import asks_for_unidentified_order
+from shero_backend.services.safety import needs_handoff, redact
 
 
 @lru_cache(maxsize=1)
 def _get_chat_graph():
     """Build one in-process graph/checkpointer for conversational state."""
     checkpointer = MemorySaver()
-    review_graph = build_review_graph(MemorySaver())
-
-    def start_review(ticket_id):
-        for _ in review_graph.stream(
-            {"ticket_id": ticket_id}, config=thread_config(ticket_id), stream_mode="updates"
-        ):
-            pass
-
-    return build_chat_graph(checkpointer, start_review=start_review)
+    # The reviewer API owns the ticket lifecycle; do not start an orphaned graph.
+    return build_chat_graph(checkpointer, start_review=lambda _ticket_id: None)
 
 
 def get_history(db: Session, customer_id: str, conversation_id: str):
@@ -46,8 +47,9 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
         history = conversations.list_messages(db, conversation.id)
     if conversation is None:
         conversation = start_conversation(db, customer_id)
+    message, redacted = redact(message)
     graph_messages = [
-        {"role": "user" if item.sender == "customer" else "assistant", "content": item.content}
+        {"role": "user" if item.sender == "customer" else "assistant", "content": redact(item.content)[0]}
         for item in history
     ]
     graph_messages.append({"role": "user", "content": message})
@@ -56,12 +58,23 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     yield {"event": "step", "label": "Understanding request", "detail": ""}
     result: dict = {}
     tool_results = []
+    try:
+        saved_state = json.loads(conversation.graph_state or "{}")
+        if not isinstance(saved_state, dict):
+            saved_state = {}
+    except (TypeError, ValueError):
+        saved_state = {}
+    saved_state = {key: saved_state.get(key) for key in ("pending_ticket", "ticket_id", "chat_closed")}
     fallback_data = None
     ticket_confirmation = False
     suggested_order_id = None
     try:
-        for update in (graph or _get_chat_graph()).stream(
+        updates = ([{"safety_handoff": {"reply": "This issue needs human review. Would you like human support?", "intent": "human_handoff", "outcome": "handoff_offered"}}]
+                   if needs_handoff(message, history) else
+                   [{"order_id_required": {"reply": "Please provide your order ID so I can check it.", "intent": "order_status", "outcome": "pending"}}]
+                   if not saved_state.get("pending_ticket") and not saved_state.get("chat_closed") and asks_for_unidentified_order(message) else (graph or _get_chat_graph()).stream(
             {
+                **saved_state,
                 "customer_id": customer_id,
                 "conversation_id": conversation.id,
                 "messages": graph_messages,
@@ -72,7 +85,8 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
             },
             config=thread_config(conversation.id),
             stream_mode="updates",
-        ):
+        ))
+        for update in updates:
             for node_name, node_output in update.items():
                 if isinstance(node_output, dict):
                     result.update(node_output)
@@ -95,8 +109,11 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     answer = result.get("reply")
     if not isinstance(answer, str) or not answer.strip():
         raise ValueError("LangGraph returned an empty reply")
+    answer = redact(answer)[0]
+    if redacted:
+        answer = "Please don't share passwords, OTPs, card details, or other sensitive information. " + answer
     sources = [
-        {"id": str(match["article_id"]), "text": str(match.get("answer") or ""),
+        {"id": str(match["article_id"]), "title": str(match.get("title") or ""), "text": str(match.get("chunk") or match.get("answer") or ""),
          "similarity": match.get("similarity")}
         for item in tool_results
         for match in item.get("result", {}).get("matches", [])
@@ -106,17 +123,24 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
         sources = fallback_result["sources"]
     seconds = max(1, round(time.monotonic() - started_at))
     thinking_json = json.dumps({"steps": steps, "seconds": seconds,
-                                "fallback": fallback_data, "ticket_confirmation": ticket_confirmation,
+                                "fallback": fallback_data, "mode": "offline" if fallback_data is not None else "supervisor", "ticket_confirmation": ticket_confirmation,
                                 "suggested_order_id": suggested_order_id})
+    for key in saved_state:
+        if key in result:
+            saved_state[key] = result[key]
+    conversation.graph_state = json.dumps(saved_state)
     if not any(item.sender == "customer" for item in history) and (not conversation.title or conversation.title == "New conversation"):
         conversation.title = create_title(message)
-    conversations.add_message(db, conversation.id, "customer", message)
+    intent = valid_intent(result.get("intent"))
+    conversations.add_message(db, conversation.id, "customer", message, intent=intent)
     conversations.add_message(db, conversation.id, "assistant", answer,
                               source_type="faq" if sources else None,
                               source_reference=json.dumps(sources) if sources else None,
-                              thinking_json=thinking_json)
+                              thinking_json=thinking_json,
+                              outcome=result.get("outcome") or ("escalated" if result.get("chat_closed") else "pending"),
+                              response_seconds=time.monotonic() - started_at)
     yield {"event": "completed", "conversation_id": conversation.id, "answer": answer,
-           "sources": sources, "fallback": fallback_data}
+           "sources": sources, "fallback": fallback_data, "mode": "offline" if fallback_data is not None else "supervisor"}
 
 
 def handle_message(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
@@ -130,5 +154,6 @@ def handle_message(db: Session, customer_id: str, message: str, conversation_id:
                 "answer": event["answer"],
                 "sources": event["sources"],
                 "fallback": event.get("fallback"),
+                "mode": event.get("mode"),
             }
     raise ValueError("LangGraph returned an empty reply")

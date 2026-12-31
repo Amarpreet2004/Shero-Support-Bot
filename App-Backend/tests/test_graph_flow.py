@@ -35,7 +35,7 @@ def test_supervisor_uses_multiple_tools_then_formats(monkeypatch):
         "supervisor", "search_faq", "supervisor", "format_result",
     ]
     assert "FAQ-1" in prompts[1][1]["content"]
-    assert updates[-1]["format_result"]["messages"][-1]["content"] == "Combined answer"
+    assert updates[-1]["format_result"]["messages"][-1]["content"] == "done"
     assert chat.config["recursion_limit"] == 5
 
 
@@ -70,7 +70,7 @@ def test_tools_run_in_parallel_and_rejoin_once(monkeypatch):
     monkeypatch.setattr(nodes, "search_faq", faq)
     monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages, **kwargs: "Combined answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
-    updates = list(chat.stream({"messages": [{"role": "user", "content": "Check two orders and returns"}]},
+    updates = list(chat.stream({"messages": [{"role": "user", "content": "Check ORD-1 and ORD-2 and returns"}]},
                                config=graph.thread_config("parallel"), stream_mode="updates"))
 
     names = [next(iter(update)) for update in updates]
@@ -85,7 +85,7 @@ def test_tools_run_in_parallel_and_rejoin_once(monkeypatch):
         config=graph.thread_config("parallel"), stream_mode="updates",
     ))
     assert [next(iter(update)) for update in follow_up] == ["supervisor", "format_result"]
-    assert follow_up[-1]["format_result"]["messages"][-1]["content"] == "done"
+    assert "clarify" in follow_up[-1]["format_result"]["messages"][-1]["content"]
 
 
 def test_tool_is_not_repeated_after_a_result(monkeypatch):
@@ -145,8 +145,8 @@ def test_review_graph_is_separate():
     assert not review.config or "recursion_limit" not in review.config
 
 
-def test_supervisor_receives_only_current_message(monkeypatch):
-    """Keep an earlier order ID out of the routing model input."""
+def test_supervisor_receives_recent_context(monkeypatch):
+    """Include recent context so the supervisor can handle follow-ups."""
     received = []
 
     class FakeLLM:
@@ -164,5 +164,87 @@ def test_supervisor_receives_only_current_message(monkeypatch):
         {"role": "user", "content": "Where is my order?"},
     ]})
     assert result["reply"] == "Please provide your order ID."
-    assert len(received) == 2
+    assert len(received) == 4
     assert received[-1]["content"] == "Where is my order?"
+
+
+def test_supervisor_classifies_and_routes_in_one_call(monkeypatch):
+    calls = []
+
+    class FakeLLM:
+        def bind_tools(self, tools):
+            assert all("intent" in item.tool_call_schema.model_json_schema()["required"] for item in tools)
+            return self
+
+        def invoke(self, messages):
+            calls.append(messages)
+            return SimpleNamespace(tool_calls=[{"name": "create_ticket", "args": {
+                "category": "Product issue", "summary": "Damaged item",
+                "contact_channel": "chat", "intent": "human_handoff",
+            }}], content="")
+
+    monkeypatch.setattr(supervisor, "get_llm", FakeLLM)
+    output = supervisor.supervisor_node({"messages": [{"role": "user", "content": "I need an agent"}]})
+    assert len(calls) == 1
+    assert output["intent"] == "human_handoff"
+    assert output["route"] == "create_ticket"
+    assert "intent" not in output["tool_call"]["arguments"]
+
+
+def test_supervisor_direct_reply_and_invalid_intent(monkeypatch):
+    class FakeLLM:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            return SimpleNamespace(tool_calls=[], content='{"intent":"greeting","reply":"Hello!"}')
+
+    monkeypatch.setattr(supervisor, "get_llm", FakeLLM)
+    state = {"messages": [{"role": "user", "content": "Hi"}]}
+    assert supervisor.supervisor_node(state)["intent"] == "greeting"
+    assert supervisor.supervisor_node(state)["reply"] == "Hello!"
+    monkeypatch.setattr(FakeLLM, "invoke", lambda self, messages: SimpleNamespace(
+        tool_calls=[], content='{"intent":"invalid","reply":"Hello!"}'))
+    assert supervisor.supervisor_node(state)["intent"] == "unknown"
+
+
+def test_ticket_confirmation_bypasses_supervisor_and_sets_intent(monkeypatch):
+    monkeypatch.setattr(nodes, "create_ticket", lambda *args, **kwargs: None)
+    monkeypatch.setattr(nodes, "_start_review", lambda _: None)
+    state = {"messages": [{"content": "Yes"}], "pending_ticket": {}, "ticket_id": "tkt_1",
+             "customer_id": "c1", "conversation_id": "c1"}
+    assert nodes.confirm_ticket(state)["intent"] == "human_handoff"
+    state["messages"][-1]["content"] = "no"
+    assert nodes.confirm_ticket(state)["intent"] == "human_handoff"
+    state["messages"][-1]["content"] = "maybe"
+    assert nodes.confirm_ticket(state)["intent"] == "unknown"
+    assert nodes.closed_node(state)["intent"] == "unknown"
+
+
+def test_intent_is_not_reused_after_tool_follow_up_or_next_turn(monkeypatch):
+    responses = iter([
+        SimpleNamespace(tool_calls=[{"name": "search_faq", "args": {"query": "returns", "intent": "faq"}}], content=""),
+        SimpleNamespace(tool_calls=[], content="done"),
+        SimpleNamespace(tool_calls=[], content='{"intent":"greeting","reply":"Hello!"}'),
+    ])
+
+    class FakeLLM:
+        def bind_tools(self, tools):
+            return self
+
+        def invoke(self, messages):
+            return next(responses)
+
+    monkeypatch.setattr(supervisor, "get_llm", FakeLLM)
+    monkeypatch.setattr(nodes, "search_faq", lambda query: {"found": False, "message": "Missing"})
+    monkeypatch.setattr(nodes, "format_with_llm", lambda *args, **kwargs: "No approved answer")
+    chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
+    config = graph.thread_config("intent-reset")
+    first = list(chat.stream({"messages": [{"role": "user", "content": "Returns?"}],
+                              "intent": "unknown"}, config=config, stream_mode="updates"))
+    assert first[0]["supervisor"]["intent"] == "faq"
+    assert "intent" not in first[2]["supervisor"]
+    second = list(chat.stream({"messages": [{"role": "user", "content": "Hi"}],
+                               "tool_results": None, "intent": "unknown"},
+                              config=config, stream_mode="updates"))
+    assert second[0]["supervisor"]["intent"] == "greeting"

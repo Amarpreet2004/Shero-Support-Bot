@@ -12,7 +12,7 @@ from .live_evaluation import report, run
 
 
 def load_expanded_cases():
-    expansion = json.loads((HERE / "cases" / "faq_expansion.json").read_text(encoding="utf-8"))
+    expansion = json.loads((HERE / "evaluation_golden_dataset" / "faq_expansion.json").read_text(encoding="utf-8"))
     ids = {doc["faq_id"] for doc in load_faqs()}
     cases = []
     for entry in expansion:
@@ -33,6 +33,9 @@ def main():
         ingest_faq(csv_content, index_dir=index_dir)
         rows = run(cases=cases, index_dir=index_dir)
 
+    from .dashboard_report import summarize
+    from .runner import save_dashboard_report
+    save_dashboard_report(summarize(rows, "evaluation_golden_dataset/faq_expansion.json"), "expanded")
     for row, case in zip(rows, cases):
         row["expected_faq_ids"] = case["relevant"]
     summary = report(rows).replace("# Live RAG evaluation", "# Expanded FAQ evaluation")

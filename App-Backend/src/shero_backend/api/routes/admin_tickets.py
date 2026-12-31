@@ -56,7 +56,7 @@ def admin_tickets(auth: Annotated[AuthContext, Depends(current_admin)],
 @router.get("/tickets/{ticket_id}")
 def admin_ticket(ticket_id: str, auth: Annotated[AuthContext, Depends(current_admin)],
                  db: Annotated[Session, Depends(get_db)]) -> dict:
-    """Inspect one ticket, including its current draft and summary."""
+    """Inspect one ticket and its summary."""
     return _reviewer_ticket(_ticket_for_reviewer(db, ticket_id))
 
 

@@ -1,6 +1,6 @@
 import unittest
 
-from .evaluate import TfidfBaseline, evaluate, load_cases, load_faqs, metrics
+from shero_backend.rag_eval.evaluate import TfidfBaseline, evaluate, load_cases, load_faqs, metrics
 
 
 class RetrievalEvaluationTests(unittest.TestCase):

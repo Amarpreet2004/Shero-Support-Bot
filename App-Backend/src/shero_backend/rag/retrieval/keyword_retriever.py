@@ -24,7 +24,8 @@ def keyword_search(query, top_k=5):
         except Exception:
             pass
 
-    if not records or not records.get("documents"):
+    indexed = bool(records and records.get("documents"))
+    if not indexed:
         if not FAQ_CSV_PATH.is_file():
             return []
         with FAQ_CSV_PATH.open(encoding="utf-8-sig", newline="") as file:
@@ -70,6 +71,8 @@ def keyword_search(query, top_k=5):
                 "article_id": metadata.get("faq_id", ids[index]),
                 "title": metadata.get("question", documents[index]),
                 "answer": metadata.get("answer", ""),
+                "chunk": (documents[index] if indexed
+                          else f"{metadata.get('question', documents[index])}\n{metadata.get('answer', '')}"),
                 "similarity": round(score, 3),
                 "source": "faq.csv",
                 "retrieval_method": "keyword"
