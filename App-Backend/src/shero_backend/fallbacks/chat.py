@@ -4,7 +4,8 @@ import re
 from functools import lru_cache
 
 from shero_backend.config.settings import TOP_K
-from shero_backend.fallbacks.dictionary import INTENT_VOCABULARY
+from shero_backend.fallbacks.greetings import greeting_reply
+from shero_backend.fallbacks.vocabulary import INTENT_VOCABULARY
 from shero_backend.fallbacks.lookup import dictionary_lookup
 from shero_backend.fallbacks.preprocess import preprocess
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
@@ -13,6 +14,10 @@ from shero_backend.services.order_service import get_customer_order, list_custom
 from shero_backend.services.order_requests import requests_order_list
 
 ORDER_ID = re.compile(r"\bORD[- ]?(\d+)\b", re.IGNORECASE)
+INTENT_WEIGHTS = {
+    "greetings": 0.1, "orders": 0.4, "faq": 0.2, "complaint": 0.7,
+    "human_escalation": 0.9, "draft_ticket": 0.9,
+}
 ORDER_FIELDS = (
     "order_id", "order_date", "product_name", "quantity", "unit_price",
     "order_total", "order_status", "dispatched_date",
@@ -27,32 +32,60 @@ def _intent_words() -> dict[str, dict[str, str]]:
             for name, words in INTENT_VOCABULARY.items()}
 
 
-def classify_intent(message: str) -> str:
-    """Preprocess the message, then match the five intent dictionaries."""
+def _intent_counts(message: str) -> dict[str, int]:
+    """Count matches for each eligible intent in first-match order."""
     tokens = preprocess(message)
     matches = {
         name: dictionary_lookup(tokens, words)
         for name, words in _intent_words().items()
     }
-    human_hits = set(matches["human_escalation"])
+    human_hits = set(matches["human_escalation"].values())
     repeated_words = {"again", "repeated", "repeatedly"}
-    if human_hits - repeated_words or (human_hits and matches["complaints"]):
-        return "human_escalation"
-    ticket_hits = set(matches["draft_ticket"])
+    ticket_hits = set(matches["draft_ticket"].values())
     ticket_request = (ticket_hits & {"ticket", "case", "complaint", "reviewer", "lodge"} or
                       ticket_hits & {"create", "open", "raise", "submit", "file"} and
                       ticket_hits & {"request", "report", "support"})
-    if ticket_request or matches["complaints"]:
-        return "draft_ticket"
     order_request = (matches["orders"] and
                      (re.search(r"\b(my|mine|our)\b", message, re.IGNORECASE) or
                       set(tokens) & {"list", "show", "check", "track", "lookup", "find",
                                      "current", "latest", "recent", "history", "where"}))
-    if ORDER_ID.search(message) or order_request:
-        return "orders"
-    if matches["greetings"]:
-        return "greetings"
-    return "faq"
+    has_order_id = bool(ORDER_ID.search(message))
+    enabled = {
+        "human_escalation": bool(human_hits - repeated_words or (human_hits and matches["complaints"])),
+        "draft_ticket": bool(ticket_request),
+        "complaint": bool(matches["complaints"]),
+        "orders": bool(has_order_id or "order" in matches["orders"].values()
+                       or order_request or requests_order_list(message)),
+        "greetings": bool(matches["greetings"]),
+    }
+    counts = {}
+    for position, token in enumerate(tokens):
+        if token == "ord" and has_order_id:
+            counts.setdefault("orders", 0)
+        for category, words in matches.items():
+            intent = "complaint" if category == "complaints" else category
+            if position in words and enabled[intent]:
+                counts[intent] = counts.get(intent, 0) + 1
+    if enabled["orders"] and not counts.get("orders"):
+        counts["orders"] = 1
+    return counts or {"faq": 1}
+
+
+def _intent_scores(counts: dict[str, int]) -> dict[str, float]:
+    """Score = (intent match count / total matches) * intent importance weight."""
+    total = sum(counts.values())
+    return {intent: (count * INTENT_WEIGHTS[intent]) / total for intent, count in counts.items()}
+
+
+def classify_intents(message: str) -> list[str]:
+    """Return each matched intent once, in token order."""
+    return list(_intent_counts(message))
+
+
+def classify_intent(message: str) -> str:
+    """Return the highest scoring intent, breaking ties by first match."""
+    scores = _intent_scores(_intent_counts(message))
+    return max(scores, key=scores.__getitem__)
 
 
 def order_details(order) -> dict:
@@ -75,38 +108,46 @@ def conversation_history(db, customer_id: str, conversation_id: str) -> str:
 
 
 def reply(db, customer_id: str, message: str) -> dict:
-    """Answer from dictionaries, owned orders, or TF-IDF without calling an LLM."""
-    intent = "orders" if requests_order_list(message) else classify_intent(message)
-    result = {"answer": "", "sources": [], "fallback": {"mode": "fallback", "intent": intent}}
-    if intent == "greetings":
-        result["answer"] = "Hello, how can I help you?"
-    elif intent in {"human_escalation", "draft_ticket"}:
-        result["answer"] = "I can create a support ticket. Please choose a category and enter a short description below."
-        result["fallback"]["ticket_details"] = True
-    elif intent == "orders":
-        match = ORDER_ID.search(message)
-        if match:
-            order = get_customer_order(db, customer_id, f"ORD-{match.group(1)}")
-            orders = [order_details(order)] if order else []
-            result["answer"] = "Here are your order details." if order else "I couldn't find that order on your account."
-        elif requests_order_list(message):
-            orders = [order_details(order) for order in list_customer_orders(db, customer_id)]
-            result["answer"] = "Here are your orders." if orders else "I couldn't find any orders on your account."
+    """Run every distinct offline intent and combine its answer and data."""
+    counts = _intent_counts(message)
+    scores = _intent_scores(counts)
+    result = {"answer": "", "sources": [], "fallback": {
+        "mode": "fallback", "intent": max(scores, key=scores.__getitem__),
+        "intents": list(counts), "intent_counts": counts, "intent_scores": scores,
+    }}
+    answers = []
+    for intent in counts:
+        if intent == "greetings":
+            answers.append(greeting_reply())
+        elif intent in {"human_escalation", "draft_ticket", "complaint"}:
+            if not result["fallback"].get("ticket_details"):
+                answers.append("I can create a support ticket. Please choose a category and enter a short description below.")
+                result["fallback"]["ticket_details"] = True
+        elif intent == "orders":
+            match = ORDER_ID.search(message)
+            if match:
+                order = get_customer_order(db, customer_id, f"ORD-{match.group(1)}")
+                orders = [order_details(order)] if order else []
+                answers.append("Here are your order details." if order else "I couldn't find that order on your account.")
+            elif requests_order_list(message):
+                orders = [order_details(order) for order in list_customer_orders(db, customer_id)]
+                answers.append("Here are your orders." if orders else "I couldn't find any orders on your account.")
+            else:
+                answers.append("Please provide your order ID so I can check it.")
+                continue
+            result["fallback"]["orders"] = orders
+            result["fallback"]["order_list"] = match is None
         else:
-            result["answer"] = "Please provide your order ID so I can check it."
-            return result
-        result["fallback"]["orders"] = orders
-        result["fallback"]["order_list"] = match is None
-    else:
-        try:
-            matches = keyword_search(message, top_k=TOP_K)
-        except Exception:
-            matches = []
-        result["sources"] = [
-            {"id": str(item["article_id"]), "text": str(item.get("chunk") or item["answer"]),
-             "similarity": item["similarity"]}
-            for item in matches
-        ]
-        result["answer"] = ("\n\n".join(f"{item.get('chunk') or item['answer']} [Source: {item['article_id']}]" for item in matches)
-                            if matches else "I'm unable to process your request at this time. Please try again or ask for human support.")
+            try:
+                matches = keyword_search(message, top_k=TOP_K)
+            except Exception:
+                matches = []
+            result["sources"] = [
+                {"id": str(item["article_id"]), "text": str(item.get("chunk") or item["answer"]),
+                 "similarity": item["similarity"]}
+                for item in matches
+            ]
+            answers.append("\n\n".join(f"{item.get('chunk') or item['answer']} [Source: {item['article_id']}]" for item in matches)
+                           if matches else "I'm unable to process your request at this time. Please try again or ask for human support.")
+    result["answer"] = "\n\n".join(answers)
     return result

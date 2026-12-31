@@ -1,13 +1,13 @@
 
-def dictionary_lookup(tokens: list[str], dictionary: dict) -> dict:
-    """Find dictionary entries, skipping words immediately after a negation."""
+def dictionary_lookup(tokens: list[str], dictionary: dict) -> dict[int, str]:
+    """Keep each positive match by token position, including repeated words."""
     matches = {}
     negated = False
-    for token in tokens:
+    for position, token in enumerate(tokens):
         if token == "not":
             negated = True
         elif token in dictionary:
             if not negated:
-                matches[token] = dictionary[token]
+                matches[position] = token
             negated = False
     return matches

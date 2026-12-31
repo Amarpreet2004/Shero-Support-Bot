@@ -19,6 +19,10 @@ def messages(*labels):
     (["faq", "order_status"], "order_status"),
     (["faq", "complaint", "faq"], "complaint"),
     (["complaint", "human_handoff"], "human_handoff"),
+    (["greetings", "greetings"], "greetings"),
+    (["greetings", "orders", "faq"], "faq"),
+    (["faq", "draft_ticket"], "draft_ticket"),
+    (["draft_ticket", "human_escalation"], "human_escalation"),
 ])
 def test_conversation_intent(labels, expected):
     records = messages(*labels)
