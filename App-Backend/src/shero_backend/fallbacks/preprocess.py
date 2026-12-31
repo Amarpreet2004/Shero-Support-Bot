@@ -1,8 +1,19 @@
-import spacy
+from contextlib import redirect_stderr
+from functools import lru_cache
+from io import StringIO
 import re
 import unicodedata
 
-nlp = spacy.load("en_core_web_sm")
+
+@lru_cache(maxsize=1)
+def _nlp():
+    """Use spaCy when installed; plain tokenization keeps fallback available otherwise."""
+    try:
+        with redirect_stderr(StringIO()):
+            import spacy
+            return spacy.load("en_core_web_sm")
+    except Exception:
+        return None
 
 # Preserve negations as they can change the meaning of a sentence
 NEGATIONS = {
@@ -17,6 +28,7 @@ NEGATIONS = {
 }
 
 def preprocess(text: str) -> list[str]:
+    """Normalize text and return content words while keeping negation."""
 
     # Unicode normalization
     text = unicodedata.normalize("NFKC", text)
@@ -32,6 +44,13 @@ def preprocess(text: str) -> list[str]:
     text = re.sub(r"\s+", " ", text).strip()
 
     # Tokenization and POS tagging
+    nlp = _nlp()
+    if nlp is None:
+        words = re.findall(r"[a-zA-Z]+(?:'[a-zA-Z]+)?", text.lower())
+        stop_words = {"i", "my", "the", "a", "an", "is", "are", "to", "be", "this",
+                      "that", "it", "for", "of", "and", "or", "please", "can", "you", "me"}
+        return ["not" if word in NEGATIONS else word[:-1] if word.endswith("s") and len(word) > 4
+                else word for word in words if word not in stop_words or word in NEGATIONS]
     doc = nlp(text)
 
     tokens = []
