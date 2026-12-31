@@ -1,11 +1,20 @@
-﻿"""Dashboard metric definitions for cohorts created in an inclusive UTC date range."""
-from .queries import ELIGIBLE_STATUSES, OPEN_STATUSES, intent_counts, ticket_status_counts
+"""Dashboard metric definitions for cohorts created in an inclusive UTC date range."""
+from datetime import date
+
+from sqlalchemy.orm import Session
+
+from . import queries
+
+OPEN_STATUSES = ("queued", "assigned", "reassigned", "in_review", "pending_customer", "pending_action")
+ELIGIBLE_STATUSES = (*OPEN_STATUSES, "resolved", "rejected")
 
 
-def dashboard_analytics(db, start_date=None, end_date=None):
-    intents = intent_counts(db, start_date, end_date)
+def dashboard_analytics(db: Session, start_date: date | None = None,
+                        end_date: date | None = None) -> dict:
+    """Assemble metrics from database aggregates for the selected cohort."""
+    intents = queries.intent_counts(db, start_date, end_date)
     total_messages = sum(intents.values())
-    statuses = ticket_status_counts(db, start_date, end_date)
+    statuses = queries.ticket_status_counts(db, start_date, end_date)
     eligible = sum(statuses.get(status, 0) for status in ELIGIBLE_STATUSES)
     resolved = statuses.get("resolved", 0)
     open_statuses = {status: statuses[status] for status in OPEN_STATUSES if statuses.get(status, 0)}
@@ -26,4 +35,30 @@ def dashboard_analytics(db, start_date=None, end_date=None):
             "unresolved_requests": "Tickets currently open; excludes chats without tickets.",
             "period": "Inclusive UTC creation dates; ticket status is current, not historical as of the end date.",
         },
+    }
+
+
+def monitor_analytics(db: Session, start_date: date | None = None,
+                      end_date: date | None = None) -> dict:
+    """Return existing all-time monitor fields and date-filtered dashboard metrics."""
+    intents = queries.recorded_intent_counts(db)
+    outcomes = queries.outcome_counts(db)
+    statuses = queries.ticket_status_counts(db)
+    turns = sum(outcomes.values())
+    total_tickets = sum(statuses.values())
+    resolved = statuses.get("resolved", 0)
+    return {
+        "conversations": queries.count_conversations(db),
+        "message_intents": intents,
+        "recorded_turns": turns,
+        "outcomes": outcomes,
+        "unresolved_message_intents": queries.unresolved_outcome_counts(db),
+        "automated_answer_rate": outcomes.get("answered", 0) / turns if turns else None,
+        "fallback_rate": outcomes.get("fallback", 0) / turns if turns else None,
+        "tickets": total_tickets,
+        "escalations": total_tickets,
+        "resolved_tickets": resolved,
+        "ticket_resolution_rate": resolved / total_tickets if total_tickets else None,
+        "average_response_seconds": queries.average_response_seconds(db),
+        **dashboard_analytics(db, start_date, end_date),
     }

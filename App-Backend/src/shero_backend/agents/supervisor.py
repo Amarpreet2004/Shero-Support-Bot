@@ -2,7 +2,7 @@
 import json
 
 from shero_backend.agents.llm import extract_text, get_llm
-from shero_backend.agents.prompts import SYSTEM
+from shero_backend.agents.prompts import OUT_OF_SCOPE_REPLY, SYSTEM
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.agents.tool_definitions import TOOLS
 from shero_backend.services.intents import valid_intent
@@ -12,8 +12,8 @@ from shero_backend.services.order_requests import ORDER_ID, requests_order_list
 TOOL_NAMES = {item.name for item in TOOLS}
 
 
-def _response_text(text):
-    """Unwrap the model's structured reply, including a fenced JSON response."""
+def _parse_response(text):
+    """Parse a plain or fenced JSON object returned by the model."""
     text = text.strip()
     candidate = text
     lines = text.splitlines()
@@ -22,7 +22,14 @@ def _response_text(text):
     try:
         parsed = json.loads(candidate)
     except (TypeError, ValueError):
-        return text
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _response_text(text):
+    """Unwrap the model's structured reply, including a fenced JSON response."""
+    text = text.strip()
+    parsed = _parse_response(text)
     if isinstance(parsed, dict) and isinstance(parsed.get("reply"), str):
         return parsed["reply"].strip()
     return text
@@ -77,12 +84,12 @@ def supervisor_node(state):
                 raise ModelUnavailable("The model returned an empty response")
             return {"route": "reply", "reply": answer}
         text = extract_text(ai_msg)
-        try:
-            parsed = json.loads(text)
-        except (TypeError, ValueError):
-            parsed = None
+        parsed = _parse_response(text)
         if isinstance(parsed, dict) and isinstance(parsed.get("reply"), str):
-            return {**direct, "intent": valid_intent(parsed.get("intent")),
+            intent = valid_intent(parsed.get("intent"))
+            if intent == "unsupported":
+                return {**direct, "intent": intent, "reply": OUT_OF_SCOPE_REPLY}
+            return {**direct, "intent": intent,
                     "reply": parsed["reply"].strip() or direct["reply"]}
         return {**direct, "reply": text or direct["reply"]}
 
@@ -98,6 +105,8 @@ def supervisor_node(state):
             or any(not isinstance(value, str) for value in arguments.values())
         ):
             continue
+        if valid_intent(arguments.get("intent")) == "unsupported":
+            return {**direct, "intent": "unsupported", "reply": OUT_OF_SCOPE_REPLY}
         if name == "list_orders" and state.get("messages"):
             latest_customer = next((item.get("content", "") for item in reversed(state["messages"])
                                     if isinstance(item, dict) and item.get("role") in {"user", "customer"}), "")

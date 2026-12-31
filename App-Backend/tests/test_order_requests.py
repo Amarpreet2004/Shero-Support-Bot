@@ -11,7 +11,7 @@ from shero_backend.services.chat_service import handle_message
 from shero_backend.services.order_requests import asks_for_unidentified_order, requests_order_list
 
 
-@pytest.mark.parametrize("message", ["Where is my order?", "Track my package", "What's the status of my latest order?"])
+@pytest.mark.parametrize("message", ["Where is my order?", "Track my package", "What's the status of my order?"])
 def test_specific_order_without_id_requires_id(message):
     assert asks_for_unidentified_order(message)
     assert not requests_order_list(message)

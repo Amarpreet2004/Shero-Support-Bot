@@ -13,3 +13,9 @@ def get_customer_order(db: Session, customer_id: str, order_id: str):
 def list_customer_orders(db: Session, customer_id: str):
     _validate_customer(db, customer_id)
     return orders.list_customer_orders(db, customer_id)
+
+
+def get_customer_order_by_position(db: Session, customer_id: str, position: int, *, oldest: bool = False):
+    """Return one position in the authenticated customer's chronological orders."""
+    _validate_customer(db, customer_id)
+    return orders.get_customer_order_by_position(db, customer_id, position, oldest=oldest)
