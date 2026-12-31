@@ -23,6 +23,7 @@ from shero_backend.models.user import User, UserSession
 from shero_backend.repositories.database import init_db, make_engine
 from shero_backend.rag.ingestion.faq_pipeline import ingest_faq
 from shero_backend.services.conversation_summary import summarize_conversation
+from shero_backend.services.ticket_service import normalize_summary, ticket_category, ticket_description
 
 
 def import_table(model, path, db_path, id_field="id", prepare=None, dates=(), session=None):
@@ -122,7 +123,9 @@ def import_tickets(input_path=TICKETS_CSV_PATH, db_path=DATABASE_PATH, session=N
             reviewer = db.get(User, row["assigned_reviewer_id"])
             if not reviewer or reviewer.role not in {"reviewer", "admin"}:
                 raise ValueError("Ticket assignee must be a reviewer or admin")
-        row["summary"] = summarize_conversation(db, conversation.id, row["customer_id"])
+        row["summary"] = normalize_summary(summarize_conversation(db, conversation.id, row["customer_id"]))
+        row["category"] = ticket_category(row["summary"])
+        row["description"] = ticket_description(row["summary"])
     return import_table(Ticket, input_path, db_path, prepare=prepare, dates=("reply_published_at",), session=session)
 
 

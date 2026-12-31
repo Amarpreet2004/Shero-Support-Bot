@@ -82,6 +82,7 @@ def _request(
     timeout: float,
     headers: dict[str, str] | None = None,
     json_payload: dict[str, Any] | None = None,
+    content: bytes | str | None = None,
     params: dict[str, str] | None = None,
     connection_error_message: str | None = None,
 ) -> dict[str, Any]:
@@ -92,6 +93,7 @@ def _request(
             path,
             headers=headers,
             json=json_payload,
+            content=content,
             params=params,
         )
         return _parse_response(response)
@@ -220,6 +222,22 @@ def list_conversations(
     )
 
 
+def list_customer_orders(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Load the signed-in customer's orders for ticket selection."""
+    return _request(
+        "GET",
+        "/orders",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
 def get_conversation_messages(
     access_token: str,
     conversation_id: str,
@@ -260,10 +278,14 @@ def stream_chat_message(
     conversation_id: str | None = None,
     base_url: str = API_BASE_URL,
     timeout: float = 120.0,
+    *,
+    order_id: str | None = None,
 ):
     payload: dict[str, Any] = {"message": message, "stream": True}
     if conversation_id:
         payload["conversation_id"] = conversation_id
+    if order_id is not None:
+        payload["order_id"] = order_id
     try:
         client = _get_client(base_url, timeout)
         with client.stream(
@@ -336,10 +358,18 @@ def create_ticket(
     order_id: str | None = None,
     base_url: str = API_BASE_URL,
     timeout: float = 15.0,
+    *,
+    category: str | None = None,
+    description: str | None = None,
 ) -> dict[str, Any]:
+    """Create a ticket, including customer-entered fallback details when provided."""
     payload: dict[str, Any] = {"conversation_id": conversation_id}
     if order_id and order_id.strip():
         payload["order_id"] = order_id.strip().upper()
+    if category is not None:
+        payload["category"] = category
+    if description is not None:
+        payload["description"] = description.strip()
     return _request(
         "POST",
         "/tickets",
@@ -376,6 +406,256 @@ def get_customer_ticket(
     return _request(
         "GET",
         f"/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_list_reviewers(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    return _request(
+        "GET",
+        "/admin/reviewers",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_list_tickets(
+    access_token: str,
+    status: str | None = None,
+    reviewer_id: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    params: dict[str, str] = {}
+    if status:
+        params["status"] = status
+    if reviewer_id:
+        params["reviewer_id"] = reviewer_id
+    return _request(
+        "GET",
+        "/admin/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        params=params or None,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_get_ticket(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "GET",
+        f"/admin/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_get_conversation_messages(
+    access_token: str,
+    conversation_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(conversation_id, safe="")
+    return _request(
+        "GET",
+        f"/admin/conversations/{safe_id}/messages",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_assign_ticket(
+    access_token: str,
+    ticket_id: str,
+    reviewer_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "PATCH",
+        f"/admin/tickets/{safe_id}/assign",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        json_payload={"reviewer_id": reviewer_id},
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_update_ticket(
+    access_token: str,
+    ticket_id: str,
+    status: str | None = None,
+    decision: str | None = None,
+    published_reply: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    payload: dict[str, Any] = {}
+    if status is not None:
+        payload["status"] = status
+    if decision is not None:
+        payload["decision"] = decision
+    if published_reply is not None:
+        payload["published_reply"] = published_reply
+    return _request(
+        "PATCH",
+        f"/admin/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        json_payload=payload,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_get_ticket_audit(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "GET",
+        f"/admin/tickets/{safe_id}/audit",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_reingest_faq(
+    access_token: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 120.0,
+) -> dict[str, Any]:
+    return _request(
+        "POST",
+        "/admin/faq-index/reingest",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def admin_upload_faq_csv(
+    access_token: str,
+    csv_content: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 120.0,
+) -> dict[str, Any]:
+    headers = _build_bearer_headers(access_token)
+    headers["Content-Type"] = "text/csv; charset=utf-8"
+    return _request(
+        "POST",
+        "/admin/faq-index",
+        base_url=base_url,
+        timeout=timeout,
+        headers=headers,
+        content=csv_content.encode("utf-8"),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_list_tickets(
+    access_token: str,
+    status: str | None = None,
+    assignment: str = "mine",
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    params: dict[str, str] = {"assignment": assignment}
+    if status:
+        params["status"] = status
+    return _request(
+        "GET",
+        "/reviewer/tickets",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        params=params,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_get_ticket(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "GET",
+        f"/reviewer/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_save_draft(
+    access_token: str,
+    ticket_id: str,
+    decision: str | None = None,
+    draft_reply: str | None = None,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    payload: dict[str, Any] = {}
+    if decision is not None:
+        payload["decision"] = decision
+    if draft_reply is not None:
+        payload["draft_reply"] = draft_reply
+    return _request(
+        "PATCH",
+        f"/reviewer/tickets/{safe_id}",
+        base_url=base_url,
+        timeout=timeout,
+        headers=_build_bearer_headers(access_token),
+        json_payload=payload,
+        connection_error_message=f"Cannot reach backend at {base_url}",
+    )
+
+
+def reviewer_publish_reply(
+    access_token: str,
+    ticket_id: str,
+    base_url: str = API_BASE_URL,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    safe_id = quote(ticket_id, safe="")
+    return _request(
+        "POST",
+        f"/reviewer/tickets/{safe_id}/publish",
         base_url=base_url,
         timeout=timeout,
         headers=_build_bearer_headers(access_token),

@@ -107,12 +107,13 @@ def _run(limit, delay, cases, index_dir):
                 config=thread_config(f"rag-eval-{number}"),
             )
             answer = result["reply"]
-            sources = [match["article_id"] for match in (result.get("tool_result") or {}).get("matches", [])]
+            sources = [match["article_id"] for item in result.get("tool_results", [])
+                       for match in item["result"].get("matches", [])]
             row["answer"] = answer
             row["answer_seconds"] = seconds
             row["sources"] = sources
             row["route"] = result.get("route")
-            row["generated"] = result.get("route") == "search_faq" and bool(sources)
+            row["generated"] = bool(sources)
             if sources:
                 context = [documents[doc_id]["answer"] for doc_id in sources
                            if doc_id in documents]

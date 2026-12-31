@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-30T16:50:16.353263+00:00",
+  "source": "expanded_results.json",
+  "sample_count": 31,
+  "retrieval": {
+    "keyword": {
+      "successful_queries": 31,
+      "recall_at_1": 0.2419,
+      "recall_at_3": 0.4032,
+      "recall_at_5": 0.4677,
+      "precision_at_5": 0.1871,
+      "mrr_at_5": 0.5914,
+      "ndcg_at_5": 0.4504,
+      "mean_seconds": 0.0253
+    },
+    "semantic": {
+      "successful_queries": 31,
+      "recall_at_1": 0.4677,
+      "recall_at_3": 0.9516,
+      "recall_at_5": 0.9839,
+      "precision_at_5": 0.3935,
+      "mrr_at_5": 0.9624,
+      "ndcg_at_5": 0.9572,
+      "mean_seconds": 1.5431
+    },
+    "hybrid": {
+      "successful_queries": 31,
+      "recall_at_1": 0.4677,
+      "recall_at_3": 0.9355,
+      "recall_at_5": 0.9677,
+      "precision_at_5": 0.3871,
+      "mrr_at_5": 0.9624,
+      "ndcg_at_5": 0.9448,
+      "mean_seconds": 1.7684
+    }
+  },
+  "answer_quality": {
+    "judged_count": 29,
+    "correctness": 1.0,
+    "faithfulness": 1.0,
+    "relevance": 1.0,
+    "mean_answer_seconds": 10.9305
+  },
+  "intent_distribution": null,
+  "route_distribution": {
+    "search_faq": 29,
+    "reply": 2
+  },
+  "resolution_rate": null,
+  "fallback_rate": null,
+  "escalation_count": null,
+  "unresolved_requests": null,
+  "observed_counts": {
+    "without_faq_sources": 2,
+    "ticket_draft_routes": 0,
+    "queries_with_errors": 0
+  },
+  "metric_notes": {
+    "rates": "Quality scores range from 0 to 1. Latency is in seconds.",
+    "intent_distribution": "Intent labels are not recorded in these results.",
+    "resolution_rate": "Confirmed customer resolution is not recorded.",
+    "fallback_rate": "Fallback events are not recorded. Missing FAQ sources alone do not establish fallback.",
+    "escalation_count": "Completed ticket escalations are not recorded. Ticket draft routes are shown separately.",
+    "unresolved_requests": "Customer outcomes are not recorded.",
+    "scope": "Saved evaluation queries only. These counts do not represent customer traffic."
+  }
+}

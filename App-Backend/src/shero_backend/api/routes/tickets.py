@@ -9,7 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import AuthContext, current_reviewer, current_user, get_db
-from shero_backend.models.ticket import Ticket
+from shero_backend.models.ticket import Ticket, TicketCategory
+from shero_backend.fallbacks.chat import conversation_history
 from shero_backend.repositories import conversations, tickets
 from shero_backend.services.ticket_service import create_ticket as create_ticket_service
 
@@ -21,6 +22,8 @@ Decision = Literal["refund", "return", "replacement", "out_of_policy", "more_inf
 class CreateTicketRequest(BaseModel):
     conversation_id: str
     order_id: str | None = None
+    category: TicketCategory | None = None
+    description: str | None = Field(default=None, max_length=255)
 
 
 class DraftRequest(BaseModel):
@@ -33,6 +36,8 @@ def _customer_ticket(ticket: Ticket) -> dict:
     published = ticket.reply_published_at is not None
     return {"id": ticket.id, "conversation_id": ticket.conversation_id,
             "order_id": ticket.order_id, "status": ticket.status,
+            "category": ticket.category, "summary": ticket.summary,
+            "description": ticket.description,
             "decision": ticket.decision if published else None,
             "reply": ticket.public_reply if published else None,
             "reply_published_at": ticket.reply_published_at,
@@ -60,9 +65,16 @@ def create_ticket(request: CreateTicketRequest, auth: Annotated[AuthContext, Dep
                   db: Annotated[Session, Depends(get_db)]) -> dict:
     """Create a ticket from the caller's conversation and optional order."""
     try:
+        if (request.category is None) != (request.description is None):
+            raise ValueError("Provide both category and description")
+        draft = None
+        if request.category:
+            draft = {"category": request.category, "description": request.description,
+                     "summary": conversation_history(db, auth.user.id, request.conversation_id),
+                     "contact_channel": "chat", "full_history": True}
         ticket = create_ticket_service(
             db, customer_id=auth.user.id, conversation_id=request.conversation_id,
-            order_id=request.order_id,
+            order_id=request.order_id, draft=draft,
         )
         db.commit()
     except LookupError as exc:

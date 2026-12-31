@@ -2,9 +2,15 @@ from datetime import datetime, timezone
 from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 from uuid import uuid4
+from typing import Literal
 # from shero_backend.repositories.database import Base
 from shero_backend.config.ids import new_ticket_id
 from shero_backend.models.base import Base
+
+TicketCategory = Literal[
+    "Product issue", "Delivery issue", "Return or refund issue",
+    "Order or cancellation issue", "Payment or account issue", "Support or other issue",
+]
 
 class Ticket(Base):
     __tablename__ = "tickets"
@@ -14,6 +20,8 @@ class Ticket(Base):
     order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.order_id"))
     assigned_reviewer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
     summary: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(40), default="Support or other issue")
+    description: Mapped[str] = mapped_column(String(255), default="Customer requests help with a support issue")
     status: Mapped[str] = mapped_column(String(30), default="queued", index=True)
     decision: Mapped[str | None] = mapped_column(String(30))
     public_reply: Mapped[str | None] = mapped_column(Text)

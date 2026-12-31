@@ -1,6 +1,11 @@
 """LLM routing for the support graph."""
+import json
+from typing import get_args
+
 from shero_backend.agents.llm import extract_text, get_llm
 from shero_backend.agents.prompts import SYSTEM
+from shero_backend.config.genai import ModelUnavailable
+from shero_backend.models.ticket import TicketCategory
 
 
 def tool_schema(name, description, required, optional=()):
@@ -28,51 +33,72 @@ TOOLS = [
     tool_schema(
         "create_ticket",
         "Prepare a ticket draft when the customer wants human support.",
-        ["category", "description", "contact_channel"],
+        ["category", "summary", "contact_channel"],
         ("order_id",),
     ),
 ]
+TOOLS[-1]["function"]["parameters"]["properties"]["category"]["enum"] = list(get_args(TicketCategory))
 TOOL_NAMES = {tool["function"]["name"] for tool in TOOLS}
 
 def supervisor_node(state):
-    """Choose one route and return a partial graph state update."""
+    """Choose the next batch of tools or finish with the collected results."""
     direct = {
         "route": "reply",
         "tool_call": None,
-        "tool_result": None,
         "reply": "Could you clarify what you need?",
     }
 
     try:
-        ai_msg = get_llm().bind_tools(TOOLS).invoke(
-            [{"role": "system", "content": SYSTEM}, *state["messages"]]
+        results = state.get("tool_results", [])
+        context = []
+        if results:
+            context = [{"role": "user", "content": (
+                "Tool results so far: " + json.dumps(results, default=str) +
+                " Finish using these results. If information is missing, ask for clarification."
+            )}]
+        model = get_llm()
+        if not results:
+            model = model.bind_tools(TOOLS)
+        ai_msg = model.invoke(
+            [{"role": "system", "content": SYSTEM}, *context, *state["messages"][-1:]]
         )
+    except ModelUnavailable:
+        raise
     except Exception:
+        if state.get("tool_results"):
+            return {"route": "reply"}
         return {
             **direct,
             "reply": "I'm having trouble right now. Please try again or ask for human support.",
         }
 
-    calls = ai_msg.tool_calls or []
+    calls = [] if results else (ai_msg.tool_calls or [])
 
     if not calls:
+        if results:
+            return {"route": "reply"}
         return {**direct, "reply": extract_text(ai_msg) or direct["reply"]}
-    if len(calls) != 1:
-        return {**direct, "reply": "Could you ask about one issue at a time?"}
 
-    name = calls[0].get("name")
-    arguments = calls[0].get("args")
-    if (
-        not isinstance(name, str)
-        or name not in TOOL_NAMES
-        or not isinstance(arguments, dict)
-        or any(not isinstance(value, str) for value in arguments.values())
-    ):
-        return direct
+    attempts = dict(state.get("tool_attempts", {}))
+    batch = []
+    ticket = None
+    for call in calls:
+        name, arguments = call.get("name"), call.get("args")
+        if (
+            not isinstance(name, str) or name not in TOOL_NAMES
+            or not isinstance(arguments, dict)
+            or any(not isinstance(value, str) for value in arguments.values())
+        ):
+            continue
+        item = {"name": name, "arguments": arguments}
+        if name == "create_ticket":
+            ticket = ticket or item
+        elif attempts.get(name, 0) < 3 and item not in batch:
+            batch.append(item)
+            attempts[name] = attempts.get(name, 0) + 1
 
-    return {
-        "route": name,
-        "tool_call": {"name": name, "arguments": arguments},
-        "tool_result": None,
-        "reply": "",
-    }
+    if batch:
+        return {"route": "tools", "tool_calls": batch, "tool_attempts": attempts, "reply": ""}
+    if ticket:
+        return {"route": "create_ticket", "tool_call": ticket, "reply": ""}
+    return {"route": "reply"} if results else direct

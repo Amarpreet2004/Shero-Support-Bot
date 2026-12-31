@@ -22,18 +22,21 @@ router = APIRouter(tags=["chat"])
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: str | None = None
-    stream: bool = False
+    stream: bool = True
+    order_id: str | None = None
 
 
 class MessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
-    stream: bool = False
+    stream: bool = True
+    order_id: str | None = None
 
 
-def _send_stream(db: Session, user_id: str, message: str, conversation_id: str | None = None) -> StreamingResponse:
+def _send_stream(db: Session, user_id: str, message: str, conversation_id: str | None = None,
+                 order_id: str | None = None) -> StreamingResponse:
     def event_stream():
         try:
-            for event in handle_message_stream(db, user_id, message, conversation_id):
+            for event in handle_message_stream(db, user_id, message, conversation_id, order_id=order_id):
                 if event.get("event") == "completed":
                     db.commit()
                 yield json.dumps(event) + "\n"
@@ -50,10 +53,11 @@ def _send_stream(db: Session, user_id: str, message: str, conversation_id: str |
     return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
 
-def _send(db: Session, user_id: str, message: str, conversation_id: str | None = None) -> dict:
+def _send(db: Session, user_id: str, message: str, conversation_id: str | None = None,
+          order_id: str | None = None) -> dict:
     """Save one customer message and its answer in a transaction."""
     try:
-        result = handle_message(db, user_id, message, conversation_id)
+        result = handle_message(db, user_id, message, conversation_id, order_id=order_id)
     except LookupError:
         raise HTTPException(404, "Conversation not found") from None
     except ValueError as exc:
@@ -85,7 +89,10 @@ def _message_response(message) -> dict:
     return {"id": message.id, "sender": message.sender, "content": message.content,
             "intent": message.intent, "source_type": message.source_type,
             "sources": sources, "steps": thinking.get("steps", []),
-            "seconds": thinking.get("seconds", 0), "created_at": message.created_at}
+            "seconds": thinking.get("seconds", 0), "fallback": thinking.get("fallback"),
+            "ticket_confirmation": thinking.get("ticket_confirmation", False),
+            "suggested_order_id": thinking.get("suggested_order_id"),
+            "created_at": message.created_at}
 
 
 @router.post("/chat")
@@ -93,8 +100,8 @@ def chat(request: ChatRequest, auth: Annotated[AuthContext, Depends(current_user
          db: Annotated[Session, Depends(get_db)]):
     """Start or continue a conversation and return the RAG answer."""
     if request.stream:
-        return _send_stream(db, auth.user.id, request.message, request.conversation_id)
-    return _send(db, auth.user.id, request.message, request.conversation_id)
+        return _send_stream(db, auth.user.id, request.message, request.conversation_id, request.order_id)
+    return _send(db, auth.user.id, request.message, request.conversation_id, request.order_id)
 
 
 @router.get("/conversations")
@@ -122,8 +129,8 @@ def send_conversation_message(conversation_id: str, request: MessageRequest,
                               db: Annotated[Session, Depends(get_db)]):
     """Send a message to an owned conversation and save the RAG answer."""
     if request.stream:
-        return _send_stream(db, auth.user.id, request.message, conversation_id)
-    return _send(db, auth.user.id, request.message, conversation_id)
+        return _send_stream(db, auth.user.id, request.message, conversation_id, request.order_id)
+    return _send(db, auth.user.id, request.message, conversation_id, request.order_id)
 
 
 @router.delete("/conversations/{conversation_id}")
