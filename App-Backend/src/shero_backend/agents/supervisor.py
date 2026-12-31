@@ -6,9 +6,27 @@ from shero_backend.agents.prompts import SYSTEM
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.agents.tool_definitions import TOOLS
 from shero_backend.services.intents import valid_intent
+from shero_backend.services.order_requests import ORDER_ID, requests_order_list
 
 
 TOOL_NAMES = {item.name for item in TOOLS}
+
+
+def _response_text(text):
+    """Unwrap the model's structured reply, including a fenced JSON response."""
+    text = text.strip()
+    candidate = text
+    lines = text.splitlines()
+    if len(lines) >= 3 and lines[0].strip().lower() in {"```", "```json"} and lines[-1].strip() == "```":
+        candidate = "\n".join(lines[1:-1]).strip()
+    try:
+        parsed = json.loads(candidate)
+    except (TypeError, ValueError):
+        return text
+    if isinstance(parsed, dict) and isinstance(parsed.get("reply"), str):
+        return parsed["reply"].strip()
+    return text
+
 
 def supervisor_node(state):
     """Choose the next batch of tools or finish with the collected results."""
@@ -36,6 +54,9 @@ def supervisor_node(state):
     except ModelUnavailable:
         raise
     except Exception:
+        if any(item.get("name") == "search_faq" and item.get("result", {}).get("found")
+               for item in state.get("tool_results", [])):
+            raise ModelUnavailable("Unable to generate a response from tool results") from None
         if state.get("tool_results"):
             return {"route": "reply"}
         return {
@@ -48,7 +69,13 @@ def supervisor_node(state):
 
     if not calls:
         if results:
-            return {"route": "reply"}
+            if not any(item.get("name") == "search_faq" and item.get("result", {}).get("found")
+                       for item in results):
+                return {"route": "reply"}
+            answer = _response_text(extract_text(ai_msg))
+            if not answer:
+                raise ModelUnavailable("The model returned an empty response")
+            return {"route": "reply", "reply": answer}
         text = extract_text(ai_msg)
         try:
             parsed = json.loads(text)
@@ -71,6 +98,21 @@ def supervisor_node(state):
             or any(not isinstance(value, str) for value in arguments.values())
         ):
             continue
+        if name == "list_orders" and state.get("messages"):
+            latest_customer = next((item.get("content", "") for item in reversed(state["messages"])
+                                    if isinstance(item, dict) and item.get("role") in {"user", "customer"}), "")
+            if not requests_order_list(latest_customer):
+                return {**direct, "intent": "order_status", "reply": "Please provide your order ID so I can check it."}
+        if name == "lookup_order" and state.get("messages"):
+            supplied_ids = {
+                match.group(1)
+                for message in state["messages"]
+                if isinstance(message, dict) and message.get("role") in {"user", "customer"}
+                for match in ORDER_ID.finditer(message.get("content", ""))
+            }
+            requested_id = ORDER_ID.fullmatch(arguments.get("order_id", "").strip())
+            if requested_id is None or requested_id.group(1) not in supplied_ids:
+                return {**direct, "intent": "order_status", "reply": "Please provide your order ID so I can check it."}
         call_intents.append(valid_intent(arguments.get("intent")))
         item = {"name": name, "arguments": {key: value for key, value in arguments.items() if key != "intent"}}
         if name == "create_ticket":

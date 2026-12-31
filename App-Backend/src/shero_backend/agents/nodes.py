@@ -86,6 +86,11 @@ def _format_result(state):
         if intent in {"complaint", "human_handoff"}:
             return {"reply": "I can help prepare a request for human review. Please describe the issue and your preferred contact channel: chat, email, or phone.", "outcome": "pending"}
         return {"reply": "Could you clarify what you need? You can also ask for human support.", "outcome": "pending"}
+    if (state.get("reply") and any(item.get("name") == "search_faq" and item.get("result", {}).get("found")
+                                   for item in results)):
+        failed = any(not item.get("result", {}).get("found") for item in results)
+        return {"reply": state["reply"], "failures": state.get("failures", 0) + 1 if failed else 0,
+                "outcome": "fallback" if failed else "answered"}
     if len(results) > 1:
         parts = [_format_result({**state, "tool_results": [item]}) for item in results]
         failed = any(part.get("outcome") == "fallback" for part in parts)
