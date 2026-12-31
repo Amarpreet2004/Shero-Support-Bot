@@ -8,7 +8,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from shero_backend.api.routes.admin import current_admin
 from shero_backend.api.routes.auth import AuthContext
 from shero_backend.config.settings import FAQ_CSV_PATH
-from shero_backend.rag.ingestion.faq_pipeline import ingest_faq
+from shero_backend.services import faq_index_service
 
 router = APIRouter(prefix="/admin/faq-index", tags=["FAQ index"])
 
@@ -17,10 +17,8 @@ router = APIRouter(prefix="/admin/faq-index", tags=["FAQ index"])
 def ingest_faq_csv(csv_content: Annotated[str, Body(media_type="text/csv")],
                    auth: Annotated[AuthContext, Depends(current_admin)]) -> dict:
     """Validate, embed, and immediately replace the shared FAQ index."""
-    if not csv_content.strip() or len(csv_content.encode("utf-8")) > 2_000_000:
-        raise HTTPException(422, "Provide a nonempty CSV under 2 MB")
     try:
-        return ingest_faq(csv_content)
+        return faq_index_service.ingest_csv(csv_content)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -29,12 +27,8 @@ def ingest_faq_csv(csv_content: Annotated[str, Body(media_type="text/csv")],
 def reingest_faq_csv(auth: Annotated[AuthContext, Depends(current_admin)]) -> dict:
     """Rebuild the shared FAQ index from the backend's configured faq.csv."""
     try:
-        csv_content = Path(FAQ_CSV_PATH).read_text(encoding="utf-8-sig")
+        return faq_index_service.reingest_csv(Path(FAQ_CSV_PATH))
     except OSError as exc:
         raise HTTPException(500, "Configured FAQ CSV could not be read") from exc
-    if not csv_content.strip() or len(csv_content.encode("utf-8")) > 2_000_000:
-        raise HTTPException(422, "Configured FAQ CSV must be nonempty and under 2 MB")
-    try:
-        return ingest_faq(csv_content)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc

@@ -5,6 +5,7 @@ from typing import get_args
 
 from shero_backend.models.ticket import TicketCategory
 from shero_backend.repositories.database import SessionLocal
+from shero_backend.repositories import database as database_repository
 from shero_backend.services.ticket_service import create_ticket as create_ticket_service, normalize_summary, ticket_description
 
 
@@ -54,8 +55,8 @@ def create_ticket(
     with session_factory() as session:
         try:
             result = _save(session)
-            session.commit()
+            database_repository.commit(session)
             return result
         except Exception:
-            session.rollback()
+            database_repository.rollback(session)
             raise

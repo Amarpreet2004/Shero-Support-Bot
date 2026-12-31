@@ -5,7 +5,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse, StreamingResponse
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import AuthContext, current_user, get_db
@@ -17,21 +16,9 @@ from shero_backend.services.conversation_service import (
 )
 from shero_backend.services.intents import conversation_intent
 from shero_backend.services.conversation_summary import summarize_conversation
+from shero_backend.schemas.chat import ChatRequest, MessageRequest
 
 router = APIRouter(tags=["chat"])
-
-
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
-    conversation_id: str | None = None
-    stream: bool = True
-    order_id: str | None = None
-
-
-class MessageRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
-    stream: bool = True
-    order_id: str | None = None
 
 
 def _send_stream(db: Session, user_id: str, message: str, conversation_id: str | None = None,
@@ -39,17 +26,12 @@ def _send_stream(db: Session, user_id: str, message: str, conversation_id: str |
     def event_stream():
         try:
             for event in handle_message_stream(db, user_id, message, conversation_id, order_id=order_id):
-                if event.get("event") == "completed":
-                    db.commit()
                 yield json.dumps(event) + "\n"
         except LookupError:
-            db.rollback()
             yield json.dumps({"event": "failed", "error_code": "NOT_FOUND", "error": "Conversation not found"}) + "\n"
         except ValueError as exc:
-            db.rollback()
             yield json.dumps({"event": "failed", "error_code": "VALIDATION_ERROR", "error": str(exc)}) + "\n"
         except Exception:
-            db.rollback()
             yield json.dumps({"event": "failed", "error_code": "INTERNAL_ERROR", "error": "Failed to process message"}) + "\n"
 
     return StreamingResponse(event_stream(), media_type="application/x-ndjson")
@@ -64,7 +46,6 @@ def _send(db: Session, user_id: str, message: str, conversation_id: str | None =
         raise HTTPException(404, "Conversation not found") from None
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    db.commit()
     return result
 
 
@@ -171,5 +152,4 @@ def remove_conversation(conversation_id: str,
         delete_conversation(db, auth.user.id, conversation_id)
     except LookupError:
         raise HTTPException(404, "Conversation not found") from None
-    db.commit()
     return {"deleted": True, "conversation_id": conversation_id}
