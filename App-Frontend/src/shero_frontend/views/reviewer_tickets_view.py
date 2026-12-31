@@ -89,8 +89,7 @@ def _render_ticket_detail(access_token: str, ticket_id: str) -> None:
     color, icon = status_badge_style(status)
     order_label = str(response.get("order_id") or "—")
 
-    st.subheader("Ticket Details")
-    st.caption(f"ID: `{ticket_id}`")
+    st.subheader(f"Ticket `{ticket_id}`")
     meta1, meta2, meta3 = st.columns(3)
     with meta1:
         st.markdown(f"**Status:** :{color}[{icon} {format_label(status)}]")
@@ -102,17 +101,18 @@ def _render_ticket_detail(access_token: str, ticket_id: str) -> None:
     summary = str(response.get("summary") or "").strip()
     if summary:
         st.markdown("**Conversation Summary**")
-        summary_parts = summary.split(" | ")
-        with st.container(border=True):
-            for part in summary_parts:
-                cleaned = part.strip()
-                if cleaned:
-                    st.caption(cleaned)
+        summary_lines = []
+        for part in summary.split(" | "):
+            cleaned = part.strip()
+            if cleaned:
+                summary_lines.append(cleaned)
+        if summary_lines:
+            st.info("\n\n".join(summary_lines))
 
     messages = response.get("messages", [])
     if not isinstance(messages, list):
         messages = []
-    with st.expander("Conversation Transcript", expanded=True):
+    with st.expander("Conversation Transcript", expanded=False):
         _render_conversation_transcript(messages)
 
     st.markdown("#### Assessment & Reply")

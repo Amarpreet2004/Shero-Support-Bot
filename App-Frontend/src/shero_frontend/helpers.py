@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from typing import Any, Literal
 
 import streamlit as st
@@ -13,6 +14,40 @@ def format_label(value: Any) -> str:
     return text.replace("_", " ").capitalize()
 
 
+def _short_tz_abbr(dt: datetime) -> str:
+    tz_name = dt.tzname() or "UTC"
+    if len(tz_name) <= 5 and " " not in tz_name:
+        return tz_name
+    abbr = ""
+    for word in tz_name.split():
+        if word:
+            abbr += word[0].upper()
+    return abbr or tz_name
+
+
+def _get_browser_timezone():
+    try:
+        tz_str = getattr(st.context, "timezone", None)
+    except Exception:
+        tz_str = None
+    if tz_str:
+        try:
+            return ZoneInfo(tz_str)
+        except ZoneInfoNotFoundError:
+            pass
+    return None
+
+
+def _get_date_format() -> str:
+    try:
+        locale = str(getattr(st.context, "locale", "") or "").lower()
+    except Exception:
+        locale = ""
+    if locale.startswith("en-us"):
+        return "%H:%M %m-%d-%Y"
+    return "%H:%M %d-%m-%Y"
+
+
 def format_timestamp(value: Any) -> str:
     raw = str(value or "").strip()
     if not raw:
@@ -24,7 +59,15 @@ def format_timestamp(value: Any) -> str:
         parsed = datetime.fromisoformat(normalized)
     except ValueError:
         return raw
-    return parsed.strftime("%Y-%m-%d %H:%M UTC")
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    browser_tz = _get_browser_timezone()
+    if browser_tz is not None:
+        local_dt = parsed.astimezone(browser_tz)
+    else:
+        local_dt = parsed.astimezone()
+    fmt = _get_date_format()
+    return f"{local_dt.strftime(fmt)} {_short_tz_abbr(local_dt)}"
 
 
 def status_badge_style(status: str) -> tuple[BadgeColor, str]:
