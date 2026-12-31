@@ -1,6 +1,6 @@
 """Focused authentication and session lifecycle test."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi import HTTPException
@@ -16,7 +16,7 @@ from shero_backend.api.routes.auth import (
     current_user, login, logout, me, refresh, register, reviewer_login,
     reviewer_logout, reviewer_me, reviewer_refresh, hasher,
 )
-from shero_backend.auth.tokens import verify_token
+from shero_backend.auth.tokens import create_token, verify_token
 from shero_backend.models.user import BlacklistedToken, User, UserSession
 from shero_backend.repositories.database import init_db, make_engine
 
@@ -24,6 +24,8 @@ from shero_backend.repositories.database import init_db, make_engine
 def test_register_login_refresh_logout(tmp_path, monkeypatch):
     """Check JWT claims, password storage, rotation, and logout records."""
     monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
+    monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
+    monkeypatch.delenv("REFRESH_TOKEN_EXPIRE_DAYS", raising=False)
     engine = make_engine(tmp_path / "auth.db")
     init_db(engine)
     expected = {"/auth/register", "/auth/login", "/auth/refresh", "/auth/logout", "/auth/me"}
@@ -59,6 +61,12 @@ def test_register_login_refresh_logout(tmp_path, monkeypatch):
             credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=pair["access_token"])
             assert me(current_user(credentials, db))["id"] == user["id"]
 
+            expired = create_token(db.get(User, user["id"]), access["sid"], "access",
+                                   datetime.now(UTC) - timedelta(hours=6, minutes=1))
+            with pytest.raises(HTTPException) as expired_access:
+                current_user(HTTPAuthorizationCredentials(scheme="Bearer", credentials=expired), db)
+            assert expired_access.value.status_code == 401
+
             rotated = refresh(RefreshRequest(refresh_token=pair["refresh_token"]), db)
             with pytest.raises(HTTPException) as replay:
                 refresh(RefreshRequest(refresh_token=pair["refresh_token"]), db)
@@ -80,6 +88,37 @@ def test_register_login_refresh_logout(tmp_path, monkeypatch):
             assert session.revoked_at is not None
             assert session.token_hash != rotated["refresh_token"]
             assert blacklist.expires_at > datetime.now(UTC).replace(tzinfo=None)
+    finally:
+        engine.dispose()
+
+
+def test_token_lifetimes_follow_environment(tmp_path, monkeypatch):
+    """Apply configured lifetimes to JWTs and refresh sessions on login and rotation."""
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
+    monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+    monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "3")
+    engine = make_engine(tmp_path / "configured-lifetimes.db")
+    init_db(engine)
+    try:
+        with Session(engine) as db:
+            register(RegisterRequest(user_name="alice", user_email="alice@example.com", password="secret123"), db)
+            pair = login(LoginRequest(user_name="alice", password="secret123"), db)
+            access = verify_token(pair["access_token"], "access")
+            refresh_claims = verify_token(pair["refresh_token"], "refresh")
+            assert access["exp"] - access["iat"] == 15 * 60
+            assert refresh_claims["exp"] - refresh_claims["iat"] == 3 * 24 * 60 * 60
+            session = db.get(UserSession, refresh_claims["sid"])
+            assert abs((session.expires_at - datetime.fromtimestamp(refresh_claims["exp"], UTC).replace(tzinfo=None)).total_seconds()) < 2
+
+            monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "45")
+            monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "5")
+            rotated = refresh(RefreshRequest(refresh_token=pair["refresh_token"]), db)
+            new_access = verify_token(rotated["access_token"], "access")
+            new_refresh = verify_token(rotated["refresh_token"], "refresh")
+            assert new_access["exp"] - new_access["iat"] == 45 * 60
+            assert new_refresh["exp"] - new_refresh["iat"] == 5 * 24 * 60 * 60
+            db.refresh(session)
+            assert abs((session.expires_at - datetime.fromtimestamp(new_refresh["exp"], UTC).replace(tzinfo=None)).total_seconds()) < 2
     finally:
         engine.dispose()
 
