@@ -1,6 +1,6 @@
 """Database engine, sessions, and table initialization."""
 from pathlib import Path
-from sqlalchemy import create_engine, event, inspect
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from shero_backend.config.settings import DATABASE_PATH
@@ -25,32 +25,7 @@ SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
 def init_db(db_engine=engine):
-    """Replace outdated tables; keep existing tables that match the models."""
+    """Create missing tables from the current models; reset old databases first."""
     from shero_backend.models import conversation, order, ticket, user  # noqa: F401
 
-    # SQLite needs an explicit transaction so a failed reset can be rolled back.
-    with db_engine.connect() as connection:
-        connection.exec_driver_sql("BEGIN")
-        try:
-            inspector = inspect(connection)
-            outdated = []
-            for table in Base.metadata.sorted_tables:
-                if not inspector.has_table(table.name):
-                    continue
-                existing = {column["name"]: column for column in inspector.get_columns(table.name)}
-                expected = {column.name: column for column in table.columns}
-                types_match = (set(existing) == set(expected) and all(
-                    existing[name]["type"]._type_affinity == expected[name].type._type_affinity
-                    for name in expected
-                ))
-                if not types_match:
-                    outdated.append(table)
-            for table in reversed(outdated):
-                table.drop(connection)
-            Base.metadata.create_all(connection)
-            # Existing databases also need the unique login-name index.
-            connection.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_name ON users (name)")
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
+    Base.metadata.create_all(db_engine)

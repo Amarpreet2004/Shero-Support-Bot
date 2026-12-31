@@ -30,3 +30,4 @@ class Order(Base):
     dispatched_date: Mapped[str | None] = mapped_column(String(10))
     estimated_delivery_date: Mapped[str | None] = mapped_column(String(10))
     delivered_date: Mapped[str | None] = mapped_column(String(10))
+    last_event: Mapped[str | None] = mapped_column(String(255))
