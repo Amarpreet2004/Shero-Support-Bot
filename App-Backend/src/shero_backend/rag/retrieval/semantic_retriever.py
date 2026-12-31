@@ -44,6 +44,7 @@ def semantic_search(query, top_k=5):
                 "article_id": metadata.get("faq_id", chunk_id),
                 "title": metadata.get("question", document),
                 "answer": metadata.get("answer", ""),
+                "chunk": document,
                 "similarity": round(score, 3),
                 "source": "faq.csv",
                 "retrieval_method": "semantic"

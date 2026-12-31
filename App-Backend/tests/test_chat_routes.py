@@ -68,7 +68,7 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
                 return current_user(credentials, db)
 
             alice, bob = auth_for("alice"), auth_for("bob")
-            first = chat(ChatRequest(message="Where is my order?", stream=False), alice, db)
+            first = chat(ChatRequest(message="Where is my order ORD-123?", stream=False), alice, db)
             conversation_id = first["conversation_id"]
             expected_sources = [
                 {"id": "FAQ-1", "title": "", "text": "Return within seven days.", "similarity": 0.85},
@@ -89,7 +89,7 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             assert history[3]["sources"] == expected_sources
             assert [item["intent"] for item in history] == ["order_status", None, "faq", None]
             assert get_conversation_intent(conversation_id, alice, db)["intent"] == "faq"
-            assert "Where is my order?" in conversation_summary(conversation_id, alice, db)["summary"]
+            assert "Where is my order ORD-123?" in conversation_summary(conversation_id, alice, db)["summary"]
             assert "attachment" in conversation_summary(conversation_id, alice, db, download=True).headers["content-disposition"]
 
             with pytest.raises(HTTPException) as denied:

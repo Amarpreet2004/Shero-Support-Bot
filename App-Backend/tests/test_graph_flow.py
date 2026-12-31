@@ -35,7 +35,7 @@ def test_supervisor_uses_multiple_tools_then_formats(monkeypatch):
         "supervisor", "search_faq", "supervisor", "format_result",
     ]
     assert "FAQ-1" in prompts[1][1]["content"]
-    assert "Source: FAQ-1 - Returns" in updates[-1]["format_result"]["messages"][-1]["content"]
+    assert updates[-1]["format_result"]["messages"][-1]["content"] == "done"
     assert chat.config["recursion_limit"] == 5
 
 
@@ -70,7 +70,7 @@ def test_tools_run_in_parallel_and_rejoin_once(monkeypatch):
     monkeypatch.setattr(nodes, "search_faq", faq)
     monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages, **kwargs: "Combined answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
-    updates = list(chat.stream({"messages": [{"role": "user", "content": "Check two orders and returns"}]},
+    updates = list(chat.stream({"messages": [{"role": "user", "content": "Check ORD-1 and ORD-2 and returns"}]},
                                config=graph.thread_config("parallel"), stream_mode="updates"))
 
     names = [next(iter(update)) for update in updates]

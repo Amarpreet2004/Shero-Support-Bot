@@ -10,6 +10,7 @@ from shero_backend.fallbacks.preprocess import preprocess
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
 from shero_backend.repositories import conversations
 from shero_backend.services.order_service import get_customer_order, list_customer_orders
+from shero_backend.services.order_requests import requests_order_list
 
 ORDER_ID = re.compile(r"\bORD[- ]?(\d+)\b", re.IGNORECASE)
 ORDER_FIELDS = (
@@ -75,7 +76,7 @@ def conversation_history(db, customer_id: str, conversation_id: str) -> str:
 
 def reply(db, customer_id: str, message: str) -> dict:
     """Answer from dictionaries, owned orders, or TF-IDF without calling an LLM."""
-    intent = classify_intent(message)
+    intent = "orders" if requests_order_list(message) else classify_intent(message)
     result = {"answer": "", "sources": [], "fallback": {"mode": "fallback", "intent": intent}}
     if intent == "greetings":
         result["answer"] = "Hello, how can I help you?"
@@ -88,9 +89,12 @@ def reply(db, customer_id: str, message: str) -> dict:
             order = get_customer_order(db, customer_id, f"ORD-{match.group(1)}")
             orders = [order_details(order)] if order else []
             result["answer"] = "Here are your order details." if order else "I couldn't find that order on your account."
-        else:
+        elif requests_order_list(message):
             orders = [order_details(order) for order in list_customer_orders(db, customer_id)]
             result["answer"] = "Here are your orders." if orders else "I couldn't find any orders on your account."
+        else:
+            result["answer"] = "Please provide your order ID so I can check it."
+            return result
         result["fallback"]["orders"] = orders
         result["fallback"]["order_list"] = match is None
     else:
@@ -99,10 +103,10 @@ def reply(db, customer_id: str, message: str) -> dict:
         except Exception:
             matches = []
         result["sources"] = [
-            {"id": str(item["article_id"]), "text": str(item["answer"]),
+            {"id": str(item["article_id"]), "text": str(item.get("chunk") or item["answer"]),
              "similarity": item["similarity"]}
             for item in matches
         ]
-        result["answer"] = ("\n\n".join(f"{item['answer']} [Source: {item['article_id']}]" for item in matches)
+        result["answer"] = ("\n\n".join(f"{item.get('chunk') or item['answer']} [Source: {item['article_id']}]" for item in matches)
                             if matches else "I'm unable to process your request at this time. Please try again or ask for human support.")
     return result
