@@ -6,7 +6,7 @@ This repository contains a FastAPI customer-support backend and the Streamlit fr
 
 ## Prerequisites
 
-Python 3.11 or later and pip are required. Run commands from the repository root. Use separate terminals for the backend and Streamlit. A Google API key is needed to create FAQ embeddings; without an FAQ index, chat offers human support.
+Python 3.11 or later and pip are required. Run commands from the repository root. Use separate terminals for the backend and Streamlit. A Google API key is needed for the LLM supervisor and to create FAQ embeddings; the model-free fallback is used when the model is unavailable.
 
 ## 1. Install and configure
 
@@ -41,11 +41,20 @@ The copy commands preserve an existing `.env`. Restart the backend after changin
 
 ## 2. Prepare the database
 
-Load the synthetic SQLite data and FAQ CSV into Chroma. Existing relational IDs are left unchanged, and a populated FAQ collection is skipped:
+
+For a fresh setup with Gemini embedding access, load the synthetic SQLite data and FAQ CSV into Chroma. Existing relational IDs are left unchanged, and a populated FAQ collection is skipped:
 
 ~~~bash
 python App-Backend/scripts/ingest_all.py
 ~~~
+
+For a fresh setup without embedding API access, seed SQLite without building the FAQ vector index:
+
+~~~bash
+python App-Backend/scripts/ingest_all.py --skip-faq-index
+~~~
+
+The flag does not remove an existing Chroma index. Keyword search uses the local index when available and otherwise reads the FAQ CSV. Run normal ingestion later to build an empty index when embedding access is available.
 
 Demo users are `user1`, `user2`, `user3`, `reviewer1` and `reviewer2`; their demo passwords match their usernames. Ingestion inserts missing IDs rather than replacing existing records. The SQLite database is `App-Backend/data/shero_support.db`; FAQ vectors are stored in `App-Backend/data/faq_index`.
 
@@ -56,7 +65,7 @@ python App-Backend/scripts/reset_all.py
 python App-Backend/scripts/ingest_all.py
 ~~~
 
-The app creates tables on startup if needed and may replace outdated tables. Database timestamps are stored as naive UTC. Existing databases containing IST values must be recreated or migrated separately before using this version. Reset does not remove the Chroma FAQ store. FAQ ingestion is included in `ingest_all.py` and only runs when the Chroma FAQ collection is empty; the admin FAQ upload endpoint can still explicitly replace the collection. Generating embeddings requires a Gemini API key.
+The app creates missing tables on startup but does **not** update the structure of existing tables. If your database predates the current schema, reset and re-ingest it; use `--skip-faq-index` on the ingestion command if embedding access is unavailable. Reset deletes the SQLite database and its data, but does not remove the Chroma FAQ store. Database timestamps are stored as naive UTC. Existing databases containing IST values must be recreated or migrated separately before using this version. The admin FAQ upload endpoint can explicitly replace the FAQ collection; generating embeddings requires a Gemini API key.
 
 ## 3. Start the backend
 

@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangGraph Support Flow Diagram</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .header-title-wrap { min-width: 0; }
+    .header-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      color: var(--foreground);
+    }
+    .header-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      line-height: 1.3;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .btn:hover { background: var(--secondary); }
+    .btn-active { border-color: var(--primary); color: var(--primary); }
+
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--background);
+    }
+    .zoom-group .btn { border: 0; border-radius: 0; padding: 6px 10px; }
+    .zoom-group .btn + .zoom-readout,
+    .zoom-readout + .btn,
+    .zoom-group .btn + .btn { border-left: 1px solid var(--border); }
+    .zoom-readout {
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted-foreground);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      appearance: none;
+      flex-shrink: 0;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .filter-pill:hover { background: var(--secondary); }
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .workspace {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: row;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .viewport {
+      flex: 1 1 auto;
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      min-height: 540px;
+      background-color: var(--background);
+      background-image: radial-gradient(color-mix(in srgb, var(--foreground) 12%, transparent) 1px, transparent 1px);
+      background-size: 20px 20px;
+      cursor: grab;
+      touch-action: none;
+    }
+    .viewport.dragging { cursor: grabbing; }
+
+    #diagram-svg { display: block; width: 100%; height: 100%; }
+
+    .legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted-foreground);
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid var(--border); display: inline-block; }
+    .swatch-diamond { transform: rotate(45deg); width: 9px; height: 9px; }
+    .swatch-circle { border-radius: 999px; }
+    .swatch-dashed { border-style: dashed; background: transparent; }
+
+    .inspector {
+      width: 310px;
+      flex-shrink: 0;
+      border-left: 1px solid var(--border);
+      background: var(--card);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted-foreground);
+      margin: 0 0 6px;
+    }
+    .muted-p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted-foreground); }
+
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-card { padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); }
+    .stat-num { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--foreground); line-height: 1.2; }
+    .stat-lbl { font-size: 12px; color: var(--muted-foreground); }
+
+    .divider { border-top: 1px solid var(--border); padding-top: 12px; }
+
+    .list-stack { display: flex; flex-direction: column; gap: 6px; }
+    .jump-btn, .link-btn {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .jump-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .jump-btn:hover, .link-btn:hover { background: var(--secondary); }
+    .jump-btn strong { font-weight: 600; }
+    .jump-btn span { color: var(--muted-foreground); }
+    .link-sub { font-size: 12px; color: var(--muted-foreground); margin-top: 2px; }
+
+    .info-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted-foreground);
+    }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tag { padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); background: var(--background); color: var(--muted-foreground); }
+    .tag-strong { color: var(--foreground); font-weight: 500; }
+
+    .inspector-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .inspector-id { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: var(--muted-foreground); }
+    .inspector-title { margin: 2px 0 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--foreground); }
+
+    .mobile-sheet {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 30;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22);
+      padding: 16px;
+      max-height: 56vh;
+      overflow-y: auto;
+    }
+    .mobile-sheet.open { display: block; }
+    .mobile-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .mobile-sheet-title { font-size: 14px; font-weight: 600; color: var(--foreground); }
+
+    .node-group { cursor: pointer; transition: opacity 180ms ease; }
+    .node-group:hover .node-shape { stroke-width: 2.3; filter: brightness(1.06); }
+    .node-group.selected .node-shape { stroke-width: 2.8; }
+    .node-group.dimmed { opacity: 0.17; }
+
+    .edge-group { transition: opacity 180ms ease; }
+    .edge-group.dimmed { opacity: 0.11; }
+    .edge-group.highlighted .edge-path { stroke-width: 2.7; }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    .animate-edges .flow-pulse { opacity: 0.92; animation: dashFlow 1.2s linear infinite; }
+    .flow-pulse { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1023px) {
+      .inspector { display: none; }
+      .viewport { min-height: 520px; }
+      .legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-top">
+      <div class="header-title-wrap">
+        <h1 class="header-title">Customer Support Flow &mdash; LangGraph &amp; Local Fallback</h1>
+        <p class="header-subtitle">Click any node to inspect links &middot; Drag to pan &middot; Scroll or buttons to zoom</p>
+      </div>
+
+      <div class="toolbar">
+        <button id="btn-theme" type="button" class="btn hidden" title="Toggle light/dark theme">Dark Mode</button>
+        <button id="btn-animate" type="button" class="btn">Animate Flow</button>
+
+        <div class="zoom-group">
+          <button id="btn-zoom-out" type="button" class="btn" title="Zoom out">&minus;</button>
+          <span id="zoom-readout" class="zoom-readout">100%</span>
+          <button id="btn-zoom-in" type="button" class="btn" title="Zoom in">+</button>
+          <button id="btn-fit" type="button" class="btn" title="Fit diagram to screen">Fit</button>
+        </div>
+
+        <button id="btn-export-html" type="button" class="btn" title="Download standalone offline HTML">HTML</button>
+        <button id="btn-export-svg" type="button" class="btn" title="Download standalone SVG image">SVG</button>
+        <button id="btn-export-png" type="button" class="btn" title="Download high-res PNG image">PNG</button>
+      </div>
+    </div>
+
+    <div class="filter-bar" id="filter-bar">
+      <button data-filter="all" class="filter-pill active" type="button">All flows</button>
+      <button data-filter="risk" class="filter-pill" type="button">Risk &amp; Handoff</button>
+      <button data-filter="online" class="filter-pill" type="button">LLM LangGraph</button>
+      <button data-filter="offline" class="filter-pill" type="button">Local Fallback</button>
+      <button data-filter="persist" class="filter-pill" type="button">Save &amp; Response</button>
+      <button data-filter="human" class="filter-pill" type="button">Human Support</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div id="viewport" class="viewport">
+      <svg id="diagram-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin meet">
+        <defs id="svg-defs"></defs>
+        <g id="pan-zoom-root"></g>
+      </svg>
+
+      <div class="legend" id="legend">
+        <span class="legend-item"><span class="swatch" data-swatch="primary"></span> LangGraph / Core</span>
+        <span class="legend-item"><span class="swatch" data-swatch="chart4"></span> Local Fallback</span>
+        <span class="legend-item"><span class="swatch swatch-diamond" data-swatch="warning"></span> Decision</span>
+        <span class="legend-item"><span class="swatch" data-swatch="chart3"></span> FAQ / Orders</span>
+        <span class="legend-item"><span class="swatch" data-swatch="chart5"></span> Tickets</span>
+        <span class="legend-item"><span class="swatch" data-swatch="error"></span> High-Risk / Cancel</span>
+        <span class="legend-item"><span class="swatch" data-swatch="success"></span> Save / Human</span>
+        <span class="legend-item"><span class="swatch swatch-circle" data-swatch="primary"></span> END</span>
+        <span class="legend-item"><span class="swatch swatch-dashed" data-swatch="muted"></span> Admin</span>
+      </div>
+    </div>
+
+    <aside class="inspector">
+      <div id="inspector-content"></div>
+    </aside>
+
+    <div id="mobile-sheet" class="mobile-sheet">
+      <div class="mobile-sheet-head">
+        <div id="mobile-sheet-title" class="mobile-sheet-title"></div>
+        <button id="mobile-sheet-close" type="button" class="btn">Close</button>
+      </div>
+      <div id="mobile-sheet-body"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STANDALONE_THEMES = {
+        light: {
+          '--background': '#f8fafc',
+          '--content': '#ffffff',
+          '--card': '#ffffff',
+          '--border': '#cbd5e1',
+          '--foreground': '#0f172a',
+          '--muted-foreground': '#475569',
+          '--primary': '#2563eb',
+          '--primary-foreground': '#ffffff',
+          '--secondary': '#e2e8f0',
+          '--success': '#059669',
+          '--warning': '#d97706',
+          '--error': '#dc2626',
+          '--chart-3': '#0d9488',
+          '--chart-4': '#4f46e5',
+          '--chart-5': '#9333ea'
+        },
+        dark: {
+          '--background': '#0b1120',
+          '--content': '#0f172a',
+          '--card': '#131c31',
+          '--border': '#29354d',
+          '--foreground': '#e2e8f0',
+          '--muted-foreground': '#94a3b8',
+          '--primary': '#60a5fa',
+          '--primary-foreground': '#0b1120',
+          '--secondary': '#1e293b',
+          '--success': '#34d399',
+          '--warning': '#fbbf24',
+          '--error': '#f87171',
+          '--chart-3': '#2dd4bf',
+          '--chart-4': '#818cf8',
+          '--chart-5': '#c084fc'
+        }
+      };
+
+      const hasHostTheme = Boolean(getComputedStyle(document.documentElement).getPropertyValue('--background').trim());
+      let isStandalone = !hasHostTheme;
+      let standaloneMode = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+      const themeBtn = document.getElementById('btn-theme');
+
+      function applyStandalonePalette(mode) {
+        standaloneMode = mode;
+        const pal = STANDALONE_THEMES[mode];
+        for (const [k, v] of Object.entries(pal)) {
+          document.documentElement.style.setProperty(k, v);
+        }
+        themeBtn.textContent = mode === 'dark' ? 'Light Mode' : 'Dark Mode';
+      }
+
+      if (isStandalone) {
+        applyStandalonePalette(standaloneMode);
+        themeBtn.classList.remove('hidden');
+        themeBtn.addEventListener('click', () => {
+          applyStandalonePalette(standaloneMode === 'dark' ? 'light' : 'dark');
+          renderDiagram();
+          paintLegend();
+        });
+      } else {
+        window.addEventListener('themechange', () => {
+          renderDiagram();
+          paintLegend();
+        });
+      }
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const CANVAS_W = 2780;
+      const CANVAS_H = 1910;
+
+      const GROUPS = [
+        { id: 'ONLINE', label: 'LLM LangGraph flow', x: 56, y: 586, w: 1204, h: 786, badgeX: 78, badgeY: 586, badgeW: 170, tone: 'primary' },
+        { id: 'OFFLINE', label: 'Local keyword fallback', x: 1326, y: 586, w: 1344, h: 786, badgeX: 1348, badgeY: 586, badgeW: 184, tone: 'chart4' },
+        { id: 'HUMAN', label: 'Human support after ticket creation', x: 676, y: 1644, w: 1288, h: 238, badgeX: 954, badgeY: 1644, badgeW: 256, tone: 'success' }
+      ];
+
+      // 43 nodes matching the Mermaid spec verbatim
+      const NODES = [
+        // Entry & Risk Triage
+        { id: 'CUSTOMER', lines: ['Customer sends a message'], x: 1170, y: 28, w: 300, h: 52, shape: 'pill', tone: 'primary', group: 'Entry & Triage', kind: 'Entry', flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'VALIDATE', lines: ['Validate customer and conversation'], x: 1170, y: 108, w: 300, h: 52, shape: 'rect', tone: 'primary', group: 'Entry & Triage', kind: 'Validation', flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'SAFETY', lines: ['Mask recognizable sensitive data', 'and check for high-risk issues'], x: 1140, y: 188, w: 360, h: 56, shape: 'rect', tone: 'warning', group: 'Entry & Triage', kind: 'Safety', flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'RISK', lines: ['Immediate handoff', 'needed?'], x: 1196, y: 274, w: 248, h: 104, shape: 'diamond', tone: 'error', group: 'Entry & Triage', kind: 'Decision', flows: ['risk', 'online', 'offline'] },
+
+        { id: 'OFFER', lines: ['Offer human support'], x: 1580, y: 298, w: 210, h: 56, shape: 'rect', tone: 'error', group: 'Risk Handoff', kind: 'Prompt', flows: ['risk', 'persist'] },
+        { id: 'WAIT', lines: ['Save response and wait', "for customer's next message"], x: 1866, y: 298, w: 252, h: 56, shape: 'rect', tone: 'error', group: 'Risk Handoff', kind: 'Wait', flows: ['risk'] },
+        { id: 'ACCEPT', lines: ['Customer accepts', 'support?'], x: 2196, y: 274, w: 228, h: 104, shape: 'diamond', tone: 'warning', group: 'Risk Handoff', kind: 'Decision', flows: ['risk'] },
+        { id: 'DECLINE', lines: ['No ticket created'], x: 2498, y: 300, w: 172, h: 52, shape: 'pill', tone: 'muted', group: 'Risk Handoff', kind: 'End State', flows: ['risk'] },
+        { id: 'NEXT', lines: ['Process next message', 'in supervisor or offline mode'], x: 2182, y: 454, w: 256, h: 56, shape: 'rect', tone: 'primary', group: 'Risk Handoff', kind: 'Handoff', flows: ['risk'] },
+
+        { id: 'MODE', lines: ['Offline mode selected', 'or offline flow in progress?'], x: 1174, y: 424, w: 292, h: 116, shape: 'diamond', tone: 'warning', group: 'Entry & Triage', kind: 'Decision', flows: ['risk', 'online', 'offline'] },
+
+        // ---- LLM LangGraph Flow (x: 56..1260) ----
+        { id: 'INPUT', lines: ['input_route', 'Check saved conversation state'], titleBold: true, x: 496, y: 622, w: 288, h: 104, shape: 'diamond', tone: 'warning', group: 'LLM LangGraph flow', kind: 'Router', flows: ['online'] },
+        { id: 'CONFIRM', lines: ['confirm_ticket'], x: 84, y: 792, w: 154, h: 52, shape: 'rect', tone: 'chart5', group: 'LLM LangGraph flow', kind: 'Node', flows: ['online', 'human'] },
+        { id: 'CLOSED', lines: ['closed'], x: 274, y: 792, w: 132, h: 52, shape: 'rect', tone: 'muted', group: 'LLM LangGraph flow', kind: 'Node', flows: ['online'] },
+        { id: 'SUP', lines: ['supervisor'], titleBold: true, x: 640, y: 792, w: 184, h: 54, shape: 'rect', tone: 'primary', group: 'LLM LangGraph flow', kind: 'Supervisor', flows: ['online', 'offline'] },
+
+        { id: 'DRAFT', lines: ['draft_ticket'], x: 378, y: 924, w: 138, h: 48, shape: 'rect', tone: 'chart5', group: 'LLM LangGraph flow', kind: 'Tool', flows: ['online'] },
+        { id: 'FAQ', lines: ['search_faq'], x: 540, y: 924, w: 138, h: 48, shape: 'rect', tone: 'chart3', group: 'LLM LangGraph flow', kind: 'Tool', flows: ['online'] },
+        { id: 'LIST', lines: ['list_orders'], x: 702, y: 924, w: 138, h: 48, shape: 'rect', tone: 'chart3', group: 'LLM LangGraph flow', kind: 'Tool', flows: ['online'] },
+        { id: 'LOOKUP', lines: ['lookup_order'], x: 864, y: 924, w: 138, h: 48, shape: 'rect', tone: 'chart3', group: 'LLM LangGraph flow', kind: 'Tool', flows: ['online'] },
+
+        { id: 'RAG', lines: ['Semantic FAQ search', 'then keyword fallback'], x: 522, y: 1008, w: 174, h: 56, shape: 'rect', tone: 'chart3', group: 'LLM LangGraph flow', kind: 'Retrieval', flows: ['online'] },
+
+        { id: 'FINISH', lines: ['finish'], x: 378, y: 1140, w: 138, h: 52, shape: 'rect', tone: 'primary', group: 'LLM LangGraph flow', kind: 'Node', flows: ['online'] },
+        { id: 'FORMAT', lines: ['format_result'], x: 1068, y: 1140, w: 164, h: 52, shape: 'rect', tone: 'primary', group: 'LLM LangGraph flow', kind: 'Formatter', flows: ['online'] },
+        { id: 'ONLINE_END', lines: ['END'], x: 656, y: 1252, w: 68, h: 68, shape: 'circle', tone: 'primary', group: 'LLM LangGraph flow', kind: 'Terminal', flows: ['online', 'persist'] },
+
+        // ---- Local Keyword Fallback (x: 1326..2670) ----
+        { id: 'OFFSTATE', lines: ['Existing offline', 'state?'], x: 1852, y: 622, w: 284, h: 104, shape: 'diamond', tone: 'warning', group: 'Local keyword fallback', kind: 'Decision', flows: ['offline', 'online'] },
+        { id: 'CLASSIFY', lines: ['Keyword intent classifier'], titleBold: true, x: 1864, y: 792, w: 260, h: 54, shape: 'rect', tone: 'chart4', group: 'Local keyword fallback', kind: 'Classifier', flows: ['offline'] },
+
+        { id: 'OFFTICKET', lines: ['Collect issue and', 'contact preference'], x: 1364, y: 924, w: 210, h: 58, shape: 'rect', tone: 'chart5', group: 'Local keyword fallback', kind: 'Process', flows: ['offline'] },
+        { id: 'OFFCONFIRM', lines: ['Customer confirms', 'ticket?'], x: 1359, y: 1044, w: 220, h: 104, shape: 'diamond', tone: 'warning', group: 'Local keyword fallback', kind: 'Decision', flows: ['offline', 'human'] },
+        { id: 'OFFCREATE', lines: ['Create ticket'], x: 1354, y: 1222, w: 146, h: 52, shape: 'rect', tone: 'chart5', group: 'Local keyword fallback', kind: 'Action', flows: ['offline', 'persist', 'human'] },
+        { id: 'OFFCANCEL', lines: ['Cancel request'], x: 1518, y: 1222, w: 148, h: 52, shape: 'pill', tone: 'error', group: 'Local keyword fallback', kind: 'End State', flows: ['offline', 'persist'] },
+
+        { id: 'OFFORDER', lines: ['List orders or look up', 'customer-owned order'], x: 1720, y: 924, w: 216, h: 58, shape: 'rect', tone: 'chart3', group: 'Local keyword fallback', kind: 'Lookup', flows: ['offline'] },
+        { id: 'ORDERANSWER', lines: ['Order result', 'or ask for order ID'], x: 1724, y: 1222, w: 208, h: 56, shape: 'rect', tone: 'chart3', group: 'Local keyword fallback', kind: 'Result', flows: ['offline', 'persist'] },
+
+        { id: 'GREETING', lines: ['Fixed greeting'], x: 1988, y: 1224, w: 172, h: 52, shape: 'pill', tone: 'success', group: 'Local keyword fallback', kind: 'Output', flows: ['offline', 'persist'] },
+
+        { id: 'OFFFAQ', lines: ['Local TF-IDF FAQ search'], x: 2288, y: 924, w: 224, h: 54, shape: 'rect', tone: 'chart3', group: 'Local keyword fallback', kind: 'Retrieval', flows: ['offline'] },
+        { id: 'OFFRESULT', lines: ['Approved match?'], x: 2288, y: 1044, w: 224, h: 104, shape: 'diamond', tone: 'warning', group: 'Local keyword fallback', kind: 'Decision', flows: ['offline'] },
+        { id: 'FAQANSWER', lines: ['Stored answer with', 'article and score'], x: 2204, y: 1222, w: 192, h: 56, shape: 'rect', tone: 'success', group: 'Local keyword fallback', kind: 'Result', flows: ['offline', 'persist'] },
+        { id: 'NOANSWER', lines: ['No approved answer;', 'offer ticket creation'], x: 2426, y: 1222, w: 206, h: 56, shape: 'rect', tone: 'warning', group: 'Local keyword fallback', kind: 'Fallback', flows: ['offline', 'persist'] },
+
+        // ---- Shared Persistence & Response ----
+        { id: 'SAVE', lines: ['Save message, intent, response,', 'sources, mode and state'], x: 1136, y: 1456, w: 368, h: 58, shape: 'rect', tone: 'success', group: 'Persistence & Output', kind: 'Persistence', flows: ['persist', 'online', 'offline', 'risk'] },
+        { id: 'RESPONSE', lines: ['Return response to customer'], x: 1170, y: 1546, w: 300, h: 52, shape: 'pill', tone: 'primary', group: 'Persistence & Output', kind: 'Output', flows: ['persist', 'online', 'offline', 'risk'] },
+
+        // ---- Human Support After Ticket Creation ----
+        { id: 'QUEUE', lines: ['Assign reviewer', 'or place ticket in queue'], x: 712, y: 1692, w: 206, h: 58, shape: 'rect', tone: 'success', group: 'Human support after ticket creation', kind: 'Queue', flows: ['human'] },
+        { id: 'REVIEW', lines: ['Reviewer reads ticket', 'and conversation'], x: 964, y: 1692, w: 200, h: 58, shape: 'rect', tone: 'success', group: 'Human support after ticket creation', kind: 'Review', flows: ['human'] },
+        { id: 'FINAL', lines: ['Reviewer submits final', 'decision and reply'], x: 1210, y: 1692, w: 200, h: 58, shape: 'rect', tone: 'success', group: 'Human support after ticket creation', kind: 'Decision', flows: ['human'] },
+        { id: 'PUBLISH', lines: ['Save and publish', 'reply on ticket'], x: 1456, y: 1692, w: 200, h: 58, shape: 'rect', tone: 'success', group: 'Human support after ticket creation', kind: 'Persistence', flows: ['human'] },
+        { id: 'VIEW', lines: ['Customer views reply', 'through ticket page / API'], x: 1702, y: 1692, w: 226, h: 58, shape: 'pill', tone: 'primary', group: 'Human support after ticket creation', kind: 'Output', flows: ['human'] },
+        { id: 'ADMIN', lines: ['Admin'], x: 737, y: 1814, w: 156, h: 46, shape: 'rect', tone: 'muted', dashed: true, group: 'Human support after ticket creation', kind: 'Actor', flows: ['human'] }
+      ];
+
+      // All 61 edges matching Mermaid verbatim
+      const EDGES = [
+        // Entry & Risk Triage
+        { id: 'e1', from: 'CUSTOMER', to: 'VALIDATE', points: [[1320, 80], [1320, 108]], flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'e2', from: 'VALIDATE', to: 'SAFETY', points: [[1320, 160], [1320, 188]], flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'e3', from: 'SAFETY', to: 'RISK', points: [[1320, 244], [1320, 274]], flows: ['risk', 'online', 'offline', 'persist'] },
+        { id: 'e4', from: 'RISK', to: 'OFFER', label: 'Yes', labelPos: [1512, 326], points: [[1444, 326], [1580, 326]], flows: ['risk'], tone: 'error' },
+        { id: 'e5', from: 'OFFER', to: 'WAIT', points: [[1790, 326], [1866, 326]], flows: ['risk'], tone: 'error' },
+        { id: 'e6', from: 'WAIT', to: 'ACCEPT', points: [[2118, 326], [2196, 326]], flows: ['risk'], tone: 'error' },
+        { id: 'e7', from: 'ACCEPT', to: 'DECLINE', label: 'No', labelPos: [2461, 326], points: [[2424, 326], [2498, 326]], flows: ['risk'], tone: 'muted' },
+        { id: 'e8', from: 'ACCEPT', to: 'NEXT', label: 'Yes', labelPos: [2310, 414], points: [[2310, 378], [2310, 454]], flows: ['risk'], tone: 'success' },
+        { id: 'e9', from: 'RISK', to: 'MODE', label: 'No', labelPos: [1320, 401], points: [[1320, 378], [1320, 424]], flows: ['risk', 'online', 'offline'], tone: 'success' },
+        { id: 'e10', from: 'NEXT', to: 'MODE', points: [[2182, 482], [1466, 482]], flows: ['risk'], tone: 'primary' },
+        { id: 'e11', from: 'MODE', to: 'OFFSTATE', label: 'Yes', labelPos: [1656, 556], points: [[1320, 540], [1320, 556], [1994, 556], [1994, 622]], flows: ['risk', 'offline'], tone: 'chart4' },
+        { id: 'e12', from: 'MODE', to: 'INPUT', label: 'No: auto mode', labelPos: [908, 482], points: [[1174, 482], [640, 482], [640, 622]], flows: ['risk', 'online'], tone: 'primary' },
+
+        // Far-right OFFER -> SAVE bypass highway
+        { id: 'e13', from: 'OFFER', to: 'SAVE', points: [[1685, 298], [1685, 240], [2726, 240], [2726, 1485], [1504, 1485]], flows: ['risk', 'persist'], tone: 'error' },
+
+        // ---- LLM LangGraph flow ----
+        { id: 'e14', from: 'INPUT', to: 'CONFIRM', labelLines: ['Ticket confirmation', 'pending'], labelPos: [161, 674], points: [[496, 674], [161, 674], [161, 792]], flows: ['online'], tone: 'chart5' },
+        { id: 'e15', from: 'INPUT', to: 'CLOSED', label: 'Chat closed', labelPos: [340, 740], points: [[568, 700], [340, 700], [340, 792]], flows: ['online'], tone: 'muted' },
+        { id: 'e16', from: 'INPUT', to: 'SUP', label: 'Normal message', labelPos: [640, 756], points: [[640, 726], [640, 756], [732, 756], [732, 792]], flows: ['online'], tone: 'primary' },
+
+        // Cross-subgraph: Initial model call fails -> OFFSTATE
+        { id: 'e17', from: 'SUP', to: 'OFFSTATE', label: 'Initial model call fails', labelPos: [1580, 656], points: [[824, 804], [1292, 804], [1292, 656], [1852, 656]], flows: ['online', 'offline'], tone: 'chart4' },
+
+        // Supervisor -> Tools (fan-out rail at y=888)
+        { id: 'e18', from: 'SUP', to: 'DRAFT', points: [[680, 846], [680, 888], [447, 888], [447, 924]], flows: ['online'], tone: 'chart5' },
+        { id: 'e19', from: 'SUP', to: 'FAQ', points: [[680, 846], [680, 888], [609, 888], [609, 924]], flows: ['online'], tone: 'chart3' },
+        { id: 'e20', from: 'SUP', to: 'LIST', points: [[680, 846], [680, 888], [771, 888], [771, 924]], flows: ['online'], tone: 'chart3' },
+        { id: 'e21', from: 'SUP', to: 'LOOKUP', points: [[680, 846], [680, 888], [933, 888], [933, 924]], flows: ['online'], tone: 'chart3' },
+
+        // Tool executions & loop-backs to Supervisor (clean right-side bus at x=1034!)
+        { id: 'e22', from: 'FAQ', to: 'RAG', points: [[609, 972], [609, 1008]], flows: ['online'], tone: 'chart3' },
+        { id: 'e23', from: 'RAG', to: 'SUP', points: [[609, 1064], [609, 1094], [1034, 1094], [1034, 864], [790, 864], [790, 846]], flows: ['online'], tone: 'chart3' },
+        { id: 'e24', from: 'LIST', to: 'SUP', points: [[771, 972], [771, 1094], [1034, 1094], [1034, 864], [790, 864], [790, 846]], flows: ['online'], tone: 'chart3' },
+        { id: 'e25', from: 'LOOKUP', to: 'SUP', points: [[933, 972], [933, 1094], [1034, 1094], [1034, 864], [790, 864], [790, 846]], flows: ['online'], tone: 'chart3' },
+
+        // Supervisor -> format_result (2 distinct labeled edges)
+        { id: 'e26', from: 'SUP', to: 'FORMAT', label: 'Direct reply', labelPos: [1106, 944], points: [[824, 822], [1106, 822], [1106, 1140]], flows: ['online'], tone: 'primary' },
+        { id: 'e27', from: 'SUP', to: 'FORMAT', labelLines: ['Tool results', 'ready'], labelPos: [1198, 1022], points: [[824, 840], [1198, 840], [1198, 1140]], flows: ['online'], tone: 'primary' },
+
+        // Online terminal branches -> END
+        { id: 'e28', from: 'DRAFT', to: 'FINISH', points: [[447, 972], [447, 1140]], flows: ['online'], tone: 'chart5' },
+        { id: 'e29', from: 'CONFIRM', to: 'FINISH', points: [[194, 844], [194, 1166], [378, 1166]], flows: ['online'], tone: 'chart5' },
+        { id: 'e30', from: 'CLOSED', to: 'ONLINE_END', points: [[340, 844], [340, 1286], [656, 1286]], flows: ['online'], tone: 'muted' },
+        { id: 'e31', from: 'FINISH', to: 'ONLINE_END', points: [[447, 1192], [447, 1266], [662, 1266]], flows: ['online'], tone: 'primary' },
+        { id: 'e32', from: 'FORMAT', to: 'ONLINE_END', points: [[1150, 1192], [1150, 1286], [724, 1286]], flows: ['online'], tone: 'primary' },
+
+        // ---- Local keyword fallback ----
+        { id: 'e33', from: 'OFFSTATE', to: 'CLASSIFY', label: 'No', labelPos: [1994, 758], points: [[1994, 726], [1994, 792]], flows: ['offline'], tone: 'chart4' },
+        { id: 'e34', from: 'OFFSTATE', to: 'OFFTICKET', labelLines: ['Ticket flow', 'in progress'], labelPos: [1468, 818], points: [[1852, 688], [1468, 688], [1468, 924]], flows: ['offline'], tone: 'chart5' },
+        { id: 'e35', from: 'OFFSTATE', to: 'OFFORDER', labelLines: ['Waiting for', 'order ID'], labelPos: [1768, 818], points: [[1852, 708], [1768, 708], [1768, 924]], flows: ['offline'], tone: 'chart3' },
+
+        // CLASSIFY fan-out rail at y=882
+        { id: 'e36', from: 'CLASSIFY', to: 'OFFTICKET', labelLines: ['Complaint /', 'human support'], labelPos: [1586, 882], points: [[1994, 846], [1994, 876], [1518, 876], [1518, 924]], flows: ['offline'], tone: 'chart5' },
+        { id: 'e37', from: 'CLASSIFY', to: 'OFFORDER', label: 'Order', labelPos: [1880, 882], points: [[1994, 846], [1994, 876], [1880, 876], [1880, 924]], flows: ['offline'], tone: 'chart3' },
+        { id: 'e38', from: 'CLASSIFY', to: 'GREETING', label: 'Greeting', labelPos: [2074, 882], points: [[1994, 846], [1994, 876], [2074, 876], [2074, 1224]], flows: ['offline'], tone: 'success' },
+        { id: 'e39', from: 'CLASSIFY', to: 'OFFFAQ', label: 'FAQ or other text', labelPos: [2400, 882], points: [[1994, 846], [1994, 876], [2400, 876], [2400, 924]], flows: ['offline'], tone: 'chart3' },
+
+        // Offline FAQ branch
+        { id: 'e40', from: 'OFFFAQ', to: 'OFFRESULT', points: [[2400, 978], [2400, 1044]], flows: ['offline'], tone: 'chart3' },
+        { id: 'e41', from: 'OFFRESULT', to: 'FAQANSWER', label: 'Yes', labelPos: [2300, 1180], points: [[2350, 1126], [2300, 1126], [2300, 1222]], flows: ['offline'], tone: 'success' },
+        { id: 'e42', from: 'OFFRESULT', to: 'NOANSWER', label: 'No', labelPos: [2528, 1180], points: [[2450, 1126], [2528, 1126], [2528, 1222]], flows: ['offline'], tone: 'warning' },
+
+        // Offline Order & Ticket branches
+        { id: 'e43', from: 'OFFORDER', to: 'ORDERANSWER', points: [[1828, 982], [1828, 1222]], flows: ['offline'], tone: 'chart3' },
+        { id: 'e44', from: 'OFFTICKET', to: 'OFFCONFIRM', points: [[1469, 982], [1469, 1044]], flows: ['offline'], tone: 'chart5' },
+        { id: 'e45', from: 'OFFCONFIRM', to: 'OFFCREATE', label: 'Yes', labelPos: [1427, 1180], points: [[1427, 1128], [1427, 1222]], flows: ['offline', 'human'], tone: 'success' },
+        { id: 'e46', from: 'OFFCONFIRM', to: 'OFFCANCEL', label: 'No', labelPos: [1592, 1180], points: [[1512, 1128], [1592, 1128], [1592, 1222]], flows: ['offline'], tone: 'error' },
+
+        // ---- Shared SAVE collection bus (y=1420) ----
+        { id: 'e47', from: 'ONLINE_END', to: 'SAVE', points: [[690, 1320], [690, 1420], [1320, 1420], [1320, 1456]], flows: ['online', 'persist'], tone: 'success' },
+        { id: 'e48', from: 'OFFCREATE', to: 'SAVE', points: [[1427, 1274], [1427, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+        { id: 'e49', from: 'OFFCANCEL', to: 'SAVE', points: [[1592, 1274], [1592, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+        { id: 'e50', from: 'ORDERANSWER', to: 'SAVE', points: [[1828, 1278], [1828, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+        { id: 'e51', from: 'GREETING', to: 'SAVE', points: [[2074, 1276], [2074, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+        { id: 'e52', from: 'FAQANSWER', to: 'SAVE', points: [[2300, 1278], [2300, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+        { id: 'e53', from: 'NOANSWER', to: 'SAVE', points: [[2528, 1278], [2528, 1420], [1320, 1420], [1320, 1456]], flows: ['offline', 'persist'], tone: 'success' },
+
+        { id: 'e54', from: 'SAVE', to: 'RESPONSE', points: [[1320, 1514], [1320, 1546]], flows: ['persist', 'online', 'offline', 'risk'], tone: 'primary' },
+
+        // ---- Cross-subgraph Ticket Handoff -> Human Support Queue ----
+        { id: 'e55', from: 'CONFIRM', to: 'QUEUE', label: 'Confirmed: ticket created', labelPos: [440, 1618], points: [[84, 818], [26, 818], [26, 1618], [815, 1618], [815, 1692]], flows: ['online', 'human'], tone: 'chart5' },
+        { id: 'e56', from: 'OFFCREATE', to: 'QUEUE', points: [[1480, 1274], [1480, 1388], [1542, 1388], [1542, 1618], [815, 1618], [815, 1692]], flows: ['offline', 'human'], tone: 'chart5' },
+
+        // ---- Human Support After Ticket Creation ----
+        { id: 'e57', from: 'QUEUE', to: 'REVIEW', points: [[918, 1721], [964, 1721]], flows: ['human'], tone: 'success' },
+        { id: 'e58', from: 'REVIEW', to: 'FINAL', points: [[1164, 1721], [1210, 1721]], flows: ['human'], tone: 'success' },
+        { id: 'e59', from: 'FINAL', to: 'PUBLISH', points: [[1410, 1721], [1456, 1721]], flows: ['human'], tone: 'success' },
+        { id: 'e60', from: 'PUBLISH', to: 'VIEW', points: [[1656, 1721], [1702, 1721]], flows: ['human'], tone: 'success' },
+        { id: 'e61', from: 'ADMIN', to: 'QUEUE', label: 'Assign, monitor or update', labelPos: [815, 1782], points: [[815, 1814], [815, 1750]], dashed: true, flows: ['human'], tone: 'muted' }
+      ];
+
+      function el(tag, attrs, parent) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function getVarColor(varName, fallback) {
+        return getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || fallback;
+      }
+
+      function resolveSolidColor(rawColor) {
+        const bg = getVarColor('--background', '#0b1120');
+        const c = document.createElement('canvas');
+        c.width = 1; c.height = 1;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1, 1);
+        const probe = document.createElement('span');
+        probe.style.color = rawColor;
+        probe.style.display = 'none';
+        document.body.appendChild(probe);
+        const comp = getComputedStyle(probe).color;
+        document.body.removeChild(probe);
+        ctx.fillStyle = comp || rawColor;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        const hex = (v) => v.toString(16).padStart(2, '0');
+        return `#${hex(r)}${hex(g)}${hex(b)}`;
+      }
+
+      function mixColor(fgColor, pct, bgColor) {
+        const c1 = resolveSolidColor(fgColor);
+        const c2 = resolveSolidColor(bgColor);
+        const parse = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+        const a = parse(c1), b = parse(c2), t = pct / 100;
+        const hex = (v) => Math.round(v).toString(16).padStart(2, '0');
+        return `#${hex(a[0] * t + b[0] * (1 - t))}${hex(a[1] * t + b[1] * (1 - t))}${hex(a[2] * t + b[2] * (1 - t))}`;
+      }
+
+      function toneHex(tone) {
+        switch (tone) {
+          case 'primary': return resolveSolidColor(getVarColor('--primary', '#2563eb'));
+          case 'success': return resolveSolidColor(getVarColor('--success', '#059669'));
+          case 'warning': return resolveSolidColor(getVarColor('--warning', '#d97706'));
+          case 'error': return resolveSolidColor(getVarColor('--error', '#dc2626'));
+          case 'chart3': return resolveSolidColor(getVarColor('--chart-3', '#0d9488'));
+          case 'chart4': return resolveSolidColor(getVarColor('--chart-4', '#4f46e5'));
+          case 'chart5': return resolveSolidColor(getVarColor('--chart-5', '#9333ea'));
+          default: return resolveSolidColor(getVarColor('--muted-foreground', '#475569'));
+        }
+      }
+
+      function paintLegend() {
+        const card = resolveSolidColor(getVarColor('--card', '#ffffff'));
+        document.querySelectorAll('[data-swatch]').forEach((sw) => {
+          const t = sw.dataset.swatch;
+          const col = toneHex(t);
+          sw.style.borderColor = col;
+          if (t !== 'muted') sw.style.background = mixColor(col, 18, card);
+        });
+      }
+
+      function roundedPath(points, r = 10) {
+        if (points.length < 2) return '';
+        if (points.length === 2) return `M ${points[0][0]} ${points[0][1]} L ${points[1][0]} ${points[1][1]}`;
+        let d = `M ${points[0][0]} ${points[0][1]}`;
+        for (let i = 1; i < points.length - 1; i++) {
+          const p0 = points[i - 1], p1 = points[i], p2 = points[i + 1];
+          const v1x = p1[0] - p0[0], v1y = p1[1] - p0[1];
+          const v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+          const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+          const cr = Math.min(r, l1 / 2, l2 / 2);
+          if (cr <= 0.5) { d += ` L ${p1[0]} ${p1[1]}`; continue; }
+          const sx = p1[0] - (v1x / l1) * cr, sy = p1[1] - (v1y / l1) * cr;
+          const ex = p1[0] + (v2x / l2) * cr, ey = p1[1] + (v2y / l2) * cr;
+          d += ` L ${sx} ${sy} Q ${p1[0]} ${p1[1]} ${ex} ${ey}`;
+        }
+        const last = points[points.length - 1];
+        d += ` L ${last[0]} ${last[1]}`;
+        return d;
+      }
+
+      const defs = document.getElementById('svg-defs');
+      const root = document.getElementById('pan-zoom-root');
+      const svg = document.getElementById('diagram-svg');
+      const viewport = document.getElementById('viewport');
+
+      const nodeMap = new Map(NODES.map((n) => [n.id, n]));
+      let nodeEls = new Map(), edgeEls = new Map(), labelEls = new Map();
+      let scale = 1, tx = 0, ty = 0;
+      let isDragging = false, dragStartX = 0, dragStartY = 0, origTx = 0, origTy = 0;
+      let activeFilter = 'all', selectedNodeId = null, animateOn = false;
+
+      function renderDiagram() {
+        defs.innerHTML = '';
+        root.innerHTML = '';
+        nodeEls = new Map(); edgeEls = new Map(); labelEls = new Map();
+
+        const bg = resolveSolidColor(getVarColor('--background', '#f8fafc'));
+        const card = resolveSolidColor(getVarColor('--card', '#ffffff'));
+        const fg = resolveSolidColor(getVarColor('--foreground', '#0f172a'));
+        const muted = resolveSolidColor(getVarColor('--muted-foreground', '#475569'));
+        const border = resolveSolidColor(getVarColor('--border', '#cbd5e1'));
+
+        ['default', 'primary', 'success', 'warning', 'error', 'chart3', 'chart4', 'chart5', 'muted'].forEach((t) => {
+          const color = t === 'default' ? muted : toneHex(t);
+          const m = el('marker', {
+            id: `arrow-${t}`, viewBox: '0 0 10 10', refX: '9', refY: '5',
+            markerWidth: '6.5', markerHeight: '6.5', orient: 'auto-start-reverse'
+          }, defs);
+          el('path', { d: 'M 0 1.2 L 9.2 5 L 0 8.8 z', fill: color }, m);
+        });
+
+        const gGroups = el('g', { id: 'layer-groups' }, root);
+        const gEdges = el('g', { id: 'layer-edges' }, root);
+        const gLabels = el('g', { id: 'layer-labels' }, root);
+        const gNodes = el('g', { id: 'layer-nodes' }, root);
+
+        GROUPS.forEach((g) => {
+          const c = toneHex(g.tone);
+          const gg = el('g', { 'data-group': g.id }, gGroups);
+          el('rect', {
+            x: g.x, y: g.y, width: g.w, height: g.h, rx: 14, ry: 14,
+            fill: mixColor(c, 5, card), stroke: mixColor(c, 42, border), 'stroke-width': 1.5
+          }, gg);
+          el('rect', {
+            x: g.badgeX, y: g.badgeY - 11, width: g.badgeW, height: 22, rx: 11, ry: 11,
+            fill: card, stroke: mixColor(c, 52, border), 'stroke-width': 1.2
+          }, gg);
+          const lbl = el('text', {
+            x: g.badgeX + g.badgeW / 2, y: g.badgeY + 4,
+            'text-anchor': 'middle', 'font-size': '12', 'font-weight': '600',
+            fill: mixColor(c, 85, fg)
+          }, gg);
+          lbl.textContent = g.label;
+        });
+
+        // Subtle label pills on key vertical highways
+        const rPill = el('g', { transform: 'rotate(-90 2726 860)' }, gLabels);
+        el('rect', {
+          x: 2630, y: 849, width: 192, height: 22, rx: 6, ry: 6,
+          fill: card, stroke: mixColor(toneHex('error'), 42, border), 'stroke-width': 1
+        }, rPill);
+        el('text', {
+          x: 2726, y: 864, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '500',
+          fill: mixColor(toneHex('error'), 85, fg)
+        }, rPill).textContent = 'Save offer response';
+
+        const loopPill = el('g', { transform: 'rotate(-90 1034 978)' }, gLabels);
+        el('rect', {
+          x: 964, y: 967, width: 140, height: 22, rx: 6, ry: 6,
+          fill: card, stroke: mixColor(toneHex('chart3'), 42, border), 'stroke-width': 1
+        }, loopPill);
+        el('text', {
+          x: 1034, y: 982, 'text-anchor': 'middle', 'font-size': '12', 'font-weight': '500',
+          fill: mixColor(toneHex('chart3'), 85, fg)
+        }, loopPill).textContent = 'results to supervisor';
+
+        EDGES.forEach((e) => {
+          const tone = e.tone || 'default';
+          const stroke = tone === 'default' ? muted : toneHex(tone);
+          const d = roundedPath(e.points, 10);
+
+          const eg = el('g', { class: 'edge-group', 'data-edge': e.id }, gEdges);
+          el('path', {
+            d, class: 'edge-path', fill: 'none', stroke,
+            'stroke-width': e.dashed ? 1.6 : 1.75,
+            'stroke-dasharray': e.dashed ? '6 5' : 'none',
+            'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+            'marker-end': `url(#arrow-${tone})`
+          }, eg);
+          el('path', {
+            d, class: 'flow-pulse', fill: 'none', stroke: bg,
+            'stroke-width': 2.2, 'stroke-dasharray': '4 20', 'stroke-linecap': 'round'
+          }, eg);
+          edgeEls.set(e.id, eg);
+
+          if (e.label || e.labelLines) {
+            const lg = el('g', { class: 'edge-group', 'data-edge-label': e.id }, gLabels);
+            const lines = e.labelLines || [e.label];
+            const maxLen = Math.max(...lines.map((s) => s.length));
+            const pw = Math.max(36, Math.round(maxLen * 6.8 + 18));
+            const ph = lines.length * 15 + 8;
+            const [lx, ly] = e.labelPos;
+
+            el('rect', {
+              x: lx - pw / 2, y: ly - ph / 2, width: pw, height: ph, rx: 6, ry: 6,
+              fill: card, stroke: mixColor(stroke, 45, border), 'stroke-width': 1
+            }, lg);
+            const t = el('text', {
+              x: lx, y: ly - ((lines.length - 1) * 7.5) + 4,
+              'text-anchor': 'middle', 'font-size': '12', 'font-weight': '600',
+              fill: tone === 'default' ? fg : mixColor(stroke, 90, fg)
+            }, lg);
+            lines.forEach((line, idx) => {
+              const ts = el('tspan', { x: lx, dy: idx === 0 ? '0' : '15' }, t);
+              ts.textContent = line;
+            });
+            labelEls.set(e.id, lg);
+          }
+        });
+
+        NODES.forEach((n) => {
+          const c = toneHex(n.tone);
+          const ng = el('g', { class: 'node-group', 'data-node': n.id }, gNodes);
+          const fill = n.tone === 'muted' ? mixColor(muted, 8, card) : mixColor(c, 13, card);
+          const stroke = n.tone === 'muted' ? muted : c;
+
+          if (n.shape === 'diamond') {
+            const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+            el('polygon', {
+              class: 'node-shape',
+              points: `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`,
+              fill, stroke, 'stroke-width': 1.75, 'stroke-linejoin': 'round'
+            }, ng);
+          } else if (n.shape === 'circle') {
+            const cx = n.x + n.w / 2, cy = n.y + n.h / 2, r = n.w / 2;
+            el('circle', { class: 'node-shape', cx, cy, r, fill, stroke, 'stroke-width': 2.2 }, ng);
+            el('circle', { cx, cy, r: r - 5, fill: 'none', stroke, 'stroke-width': 1.2 }, ng);
+          } else {
+            const rx = n.shape === 'pill' ? n.h / 2 : 10;
+            el('rect', {
+              class: 'node-shape', x: n.x, y: n.y, width: n.w, height: n.h, rx, ry: rx,
+              fill, stroke, 'stroke-width': n.shape === 'pill' ? 1.9 : 1.6,
+              'stroke-dasharray': n.dashed ? '6 4' : 'none'
+            }, ng);
+          }
+
+          const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+          const lineH = 16.5;
+          const startY = cy - ((n.lines.length - 1) * lineH) / 2 + 4.5;
+          const textEl = el('text', {
+            x: cx, y: startY, 'text-anchor': 'middle',
+            'font-size': n.lines.length === 1 ? '13' : '12.2', fill: fg
+          }, ng);
+          n.lines.forEach((line, idx) => {
+            const ts = el('tspan', {
+              x: cx, dy: idx === 0 ? '0' : String(lineH),
+              'font-weight': (n.titleBold && idx === 0) || n.lines.length === 1 || n.shape === 'diamond' || n.shape === 'circle' ? '600' : (idx === 0 ? '600' : '400'),
+              fill: n.titleBold && idx > 0 ? muted : fg
+            }, textEl);
+            ts.textContent = line;
+          });
+
+          ng.addEventListener('click', (ev) => { ev.stopPropagation(); selectNode(n.id); });
+          ng.addEventListener('mouseenter', () => {
+            if (!selectedNodeId && activeFilter === 'all') applyHoverHighlight(n.id);
+          });
+          ng.addEventListener('mouseleave', () => {
+            if (!selectedNodeId && activeFilter === 'all') clearHighlights();
+          });
+          nodeEls.set(n.id, ng);
+        });
+
+        if (selectedNodeId) {
+          applyHoverHighlight(selectedNodeId);
+          nodeEls.get(selectedNodeId)?.classList.add('selected');
+        } else if (activeFilter !== 'all') {
+          applyFilter(activeFilter);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderSummaryInspector() {
+        const box = document.getElementById('inspector-content');
+        box.innerHTML = `
+          <div>
+            <div class="section-label">Diagram Summary</div>
+            <p class="muted-p">
+              End-to-end LangGraph architecture: validation, PII masking and high-risk handoff triage, mode routing between stateful LLM LangGraph execution and local keyword fallback, shared persistence bus, and human review after ticket creation.
+            </p>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card"><div class="stat-num">${NODES.length}</div><div class="stat-lbl">Nodes</div></div>
+            <div class="stat-card"><div class="stat-num">${EDGES.length}</div><div class="stat-lbl">Connections</div></div>
+          </div>
+          <div class="divider">
+            <div class="section-label">Jump to Section</div>
+            <div class="list-stack">
+              <button data-jump="risk" class="jump-btn" type="button"><strong>Risk &amp; Mode Triage</strong><span>10 nodes</span></button>
+              <button data-jump="online" class="jump-btn" type="button"><strong>LLM LangGraph Flow</strong><span>12 nodes</span></button>
+              <button data-jump="offline" class="jump-btn" type="button"><strong>Local Keyword Fallback</strong><span>13 nodes</span></button>
+              <button data-jump="persist" class="jump-btn" type="button"><strong>Save &amp; Response</strong><span>2 nodes</span></button>
+              <button data-jump="human" class="jump-btn" type="button"><strong>Human Support Flow</strong><span>6 nodes</span></button>
+            </div>
+          </div>
+          <div class="info-box">
+            Click any section above to zoom straight into it, or select any node on the canvas to inspect its upstream and downstream links.
+          </div>
+        `;
+        box.querySelectorAll('[data-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => jumpTo(btn.dataset.jump));
+        });
+      }
+
+      function renderInspectorFor(nodeId) {
+        const n = nodeMap.get(nodeId);
+        if (!n) return;
+        const incoming = EDGES.filter((e) => e.to === nodeId);
+        const outgoing = EDGES.filter((e) => e.from === nodeId);
+        const edgeText = (e) => e.label || (e.labelLines ? e.labelLines.join(' ') : '');
+
+        const listHtml = (items, dir) => {
+          if (!items.length) return `<p class="muted-p"><em>None</em></p>`;
+          return items.map((e) => {
+            const targetId = dir === 'in' ? e.from : e.to;
+            const target = nodeMap.get(targetId);
+            const lbl = edgeText(e);
+            return `<button data-select-node="${targetId}" class="link-btn" type="button">
+              <div><strong>${escapeHtml(target.lines.join(' '))}</strong></div>
+              ${lbl ? `<div class="link-sub">via &ldquo;${escapeHtml(lbl)}&rdquo;</div>` : ''}
+            </button>`;
+          }).join('');
+        };
+
+        const bodyHtml = `
+          <div class="badge-row">
+            <span class="tag">${escapeHtml(n.group)}</span>
+            <span class="tag tag-strong">${escapeHtml(n.kind)}</span>
+          </div>
+          <div>
+            <div class="section-label">Incoming (${incoming.length})</div>
+            <div class="list-stack">${listHtml(incoming, 'in')}</div>
+          </div>
+          <div style="margin-top: 12px;">
+            <div class="section-label">Outgoing (${outgoing.length})</div>
+            <div class="list-stack">${listHtml(outgoing, 'out')}</div>
+          </div>
+        `;
+
+        const desktop = document.getElementById('inspector-content');
+        desktop.innerHTML = `
+          <div class="inspector-head">
+            <div>
+              <div class="inspector-id">${n.id}</div>
+              <h2 class="inspector-title">${escapeHtml(n.lines.join(' '))}</h2>
+            </div>
+            <button id="btn-clear-sel" type="button" class="btn">Reset</button>
+          </div>
+          <div style="margin-top: 12px;">${bodyHtml}</div>
+        `;
+        document.getElementById('btn-clear-sel').addEventListener('click', () => {
+          selectedNodeId = null;
+          clearHighlights();
+          if (activeFilter !== 'all') applyFilter(activeFilter);
+          else renderSummaryInspector();
+        });
+        desktop.querySelectorAll('[data-select-node]').forEach((b) => {
+          b.addEventListener('click', () => selectNode(b.dataset.selectNode));
+        });
+
+        const sheet = document.getElementById('mobile-sheet');
+        document.getElementById('mobile-sheet-title').textContent = n.lines.join(' ');
+        const sheetBody = document.getElementById('mobile-sheet-body');
+        sheetBody.innerHTML = bodyHtml;
+        sheetBody.querySelectorAll('[data-select-node]').forEach((b) => {
+          b.addEventListener('click', () => selectNode(b.dataset.selectNode));
+        });
+        if (window.innerWidth < 1024) sheet.classList.add('open');
+      }
+
+      function updateTransform() {
+        root.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
+        document.getElementById('zoom-readout').textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function fitToViewport(focusBox) {
+        const vw = viewport.clientWidth || 900;
+        const vh = viewport.clientHeight || 620;
+        const box = focusBox || { x: 10, y: 12, w: CANVAS_W - 20, h: CANVAS_H - 24 };
+        const pad = 16;
+        const sx = (vw - pad * 2) / box.w;
+        const sy = (vh - pad * 2) / box.h;
+        scale = Math.max(0.12, Math.min(1.4, Math.min(sx, sy)));
+        tx = (vw - box.w * scale) / 2 - box.x * scale;
+        ty = Math.max(pad, (vh - box.h * scale) / 2) - box.y * scale;
+        updateTransform();
+      }
+
+      function zoomBy(factor, cx, cy) {
+        const vw = viewport.clientWidth || 900;
+        const vh = viewport.clientHeight || 620;
+        const px = cx ?? vw / 2, py = cy ?? vh / 2;
+        const next = Math.max(0.12, Math.min(2.4, scale * factor));
+        const ratio = next / scale;
+        tx = px - (px - tx) * ratio;
+        ty = py - (py - ty) * ratio;
+        scale = next;
+        updateTransform();
+      }
+
+      function clearHighlights() {
+        nodeEls.forEach((g) => g.classList.remove('dimmed', 'selected'));
+        edgeEls.forEach((g) => g.classList.remove('dimmed', 'highlighted'));
+        labelEls.forEach((g) => g.classList.remove('dimmed', 'highlighted'));
+      }
+
+      function applyFilter(filterKey) {
+        activeFilter = filterKey;
+        selectedNodeId = null;
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.filter === filterKey);
+        });
+        document.getElementById('mobile-sheet').classList.remove('open');
+        if (filterKey === 'all') { clearHighlights(); return; }
+        NODES.forEach((n) => {
+          nodeEls.get(n.id)?.classList.toggle('dimmed', !n.flows.includes(filterKey));
+          nodeEls.get(n.id)?.classList.remove('selected');
+        });
+        EDGES.forEach((e) => {
+          const hit = e.flows.includes(filterKey);
+          edgeEls.get(e.id)?.classList.toggle('dimmed', !hit);
+          edgeEls.get(e.id)?.classList.toggle('highlighted', hit);
+          labelEls.get(e.id)?.classList.toggle('dimmed', !hit);
+        });
+      }
+
+      function applyHoverHighlight(nodeId) {
+        const connectedNodes = new Set([nodeId]);
+        const connectedEdges = new Set();
+        EDGES.forEach((e) => {
+          if (e.from === nodeId || e.to === nodeId) {
+            connectedEdges.add(e.id);
+            connectedNodes.add(e.from);
+            connectedNodes.add(e.to);
+          }
+        });
+        nodeEls.forEach((g, id) => g.classList.toggle('dimmed', !connectedNodes.has(id)));
+        edgeEls.forEach((g, id) => {
+          g.classList.toggle('dimmed', !connectedEdges.has(id));
+          g.classList.toggle('highlighted', connectedEdges.has(id));
+        });
+        labelEls.forEach((g, id) => g.classList.toggle('dimmed', !connectedEdges.has(id)));
+      }
+
+      function selectNode(nodeId) {
+        selectedNodeId = nodeId;
+        clearHighlights();
+        applyHoverHighlight(nodeId);
+        nodeEls.get(nodeId)?.classList.add('selected');
+        renderInspectorFor(nodeId);
+      }
+
+      function jumpTo(k) {
+        if (k === 'risk') { applyFilter('risk'); fitToViewport({ x: 1100, y: 12, w: 1620, h: 550 }); }
+        else if (k === 'online') { applyFilter('online'); fitToViewport({ x: 32, y: 564, w: 1252, h: 828 }); }
+        else if (k === 'offline') { applyFilter('offline'); fitToViewport({ x: 1304, y: 564, w: 1392, h: 828 }); }
+        else if (k === 'persist') { applyFilter('persist'); fitToViewport({ x: 640, y: 1200, w: 1940, h: 430 }); }
+        else if (k === 'human') { applyFilter('human'); fitToViewport({ x: 656, y: 1624, w: 1330, h: 276 }); }
+      }
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomBy(1.2));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomBy(1 / 1.2));
+      document.getElementById('btn-fit').addEventListener('click', () => fitToViewport());
+      document.getElementById('mobile-sheet-close').addEventListener('click', () => {
+        document.getElementById('mobile-sheet').classList.remove('open');
+      });
+      document.getElementById('btn-animate').addEventListener('click', (e) => {
+        animateOn = !animateOn;
+        svg.classList.toggle('animate-edges', animateOn);
+        e.currentTarget.textContent = animateOn ? 'Stop Animation' : 'Animate Flow';
+        e.currentTarget.classList.toggle('btn-active', animateOn);
+      });
+      document.querySelectorAll('.filter-pill').forEach((btn) => {
+        btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+      });
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.node-group')) return;
+        isDragging = true;
+        dragStartX = e.clientX; dragStartY = e.clientY;
+        origTx = tx; origTy = ty;
+        viewport.classList.add('dragging');
+        viewport.setPointerCapture(e.pointerId);
+      });
+      viewport.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        tx = origTx + (e.clientX - dragStartX);
+        ty = origTy + (e.clientY - dragStartY);
+        updateTransform();
+      });
+      viewport.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        viewport.classList.remove('dragging');
+        viewport.releasePointerCapture(e.pointerId);
+      });
+      viewport.addEventListener('click', (e) => {
+        if (!e.target.closest('.node-group') && selectedNodeId) {
+          selectedNodeId = null;
+          clearHighlights();
+          document.getElementById('mobile-sheet').classList.remove('open');
+          if (activeFilter !== 'all') applyFilter(activeFilter);
+          else renderSummaryInspector();
+        }
+      });
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = viewport.getBoundingClientRect();
+        zoomBy(e.deltaY < 0 ? 1.09 : 1 / 1.09, e.clientX - rect.left, e.clientY - rect.top);
+      }, { passive: false });
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+      }
+
+      function buildExportSvg() {
+        const clone = svg.cloneNode(true);
+        const cloneRoot = clone.querySelector('#pan-zoom-root');
+        clone.setAttribute('xmlns', SVG_NS);
+        clone.setAttribute('width', String(CANVAS_W));
+        clone.setAttribute('height', String(CANVAS_H));
+        clone.setAttribute('viewBox', `0 0 ${CANVAS_W} ${CANVAS_H}`);
+        cloneRoot.setAttribute('transform', 'translate(0,0) scale(1)');
+        clone.classList.remove('animate-edges');
+        clone.querySelectorAll('.flow-pulse').forEach((n) => n.remove());
+
+        const bg = resolveSolidColor(getVarColor('--background', '#f8fafc'));
+        const bgRect = document.createElementNS(SVG_NS, 'rect');
+        bgRect.setAttribute('width', String(CANVAS_W));
+        bgRect.setAttribute('height', String(CANVAS_H));
+        bgRect.setAttribute('fill', bg);
+        clone.insertBefore(bgRect, clone.firstChild);
+
+        const fontStyle = document.createElementNS(SVG_NS, 'style');
+        fontStyle.textContent = `text { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }`;
+        clone.querySelector('defs').appendChild(fontStyle);
+
+        return new XMLSerializer().serializeToString(clone);
+      }
+
+      document.getElementById('btn-export-html').addEventListener('click', () => {
+        const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        triggerDownload(new Blob([docHtml], { type: 'text/html;charset=utf-8' }), 'support-flow-v2.html');
+      });
+
+      document.getElementById('btn-export-svg').addEventListener('click', () => {
+        triggerDownload(new Blob([buildExportSvg()], { type: 'image/svg+xml;charset=utf-8' }), 'support-flow-v2.svg');
+      });
+
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        const xml = buildExportSvg();
+        const img = new Image();
+        const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = CANVAS_W * 1.4;
+          canvas.height = CANVAS_H * 1.4;
+          const ctx = canvas.getContext('2d');
+          ctx.scale(1.4, 1.4);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+          canvas.toBlob((blob) => { if (blob) triggerDownload(blob, 'support-flow-v2.png'); }, 'image/png');
+        };
+        img.src = url;
+      });
+
+      renderSummaryInspector();
+      paintLegend();
+      renderDiagram();
+      window.addEventListener('resize', () => fitToViewport());
+      requestAnimationFrame(() => fitToViewport());
+    })();
+  </script>
+</body>
+</html>

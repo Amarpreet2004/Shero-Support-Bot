@@ -2,13 +2,14 @@
 
 import hmac
 import os
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Annotated
 
 from argon2.exceptions import VerificationError
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy import update
+from sqlalchemy import func, literal_column, select, update
 from sqlalchemy.orm import Session
 
 from shero_backend.api.routes.auth import (
@@ -16,6 +17,8 @@ from shero_backend.api.routes.auth import (
     _logout, _refresh, bearer, get_db, hasher, unauthorized,
 )
 from shero_backend.models.user import UserSession
+from shero_backend.models.conversation import Conversation, Message
+from shero_backend.models.ticket import Ticket
 from shero_backend.repositories.users import create_user, get_user_by_email, get_user_by_name
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -99,6 +102,32 @@ def admin_logout(auth: Annotated[AuthContext, Depends(current_admin)], db: Annot
 
 
 @router.get("/monitor")
-def admin_monitor(auth: Annotated[AuthContext, Depends(current_admin)]) -> dict:
-    """Reserve the protected admin monitoring endpoint for later."""
-    return {}
+def admin_monitor(auth: Annotated[AuthContext, Depends(current_admin)],
+                  db: Annotated[Session, Depends(get_db)]) -> dict:
+    """Report recorded chat outcomes; answered is not a confirmed resolution."""
+    intents = dict(db.execute(select(Message.intent, func.count()).where(
+        Message.sender == "customer", Message.intent.is_not(None)).group_by(Message.intent)).all())
+    outcomes = dict(db.execute(select(Message.outcome, func.count()).where(
+        Message.sender == "assistant", Message.outcome.is_not(None)).group_by(Message.outcome)).all())
+    turns = sum(outcomes.values())
+    total_tickets = db.scalar(select(func.count()).select_from(Ticket)) or 0
+    resolved = db.scalar(select(func.count()).select_from(Ticket).where(Ticket.status == "resolved")) or 0
+    # Pair each recorded assistant outcome with the most recent customer intent.
+    tie_breaker = literal_column("messages.rowid") if db.get_bind().dialect.name == "sqlite" else Message.id
+    rows = db.execute(select(Message.conversation_id, Message.sender, Message.intent, Message.outcome)
+                      .order_by(Message.conversation_id, Message.created_at, tie_breaker)).all()
+    last_intent = {}
+    unresolved = Counter()
+    for conversation_id, sender, intent, outcome in rows:
+        if sender == "customer":
+            last_intent[conversation_id] = intent
+        elif sender == "assistant" and outcome in {"fallback", "pending", "handoff_offered"}:
+            unresolved[last_intent.get(conversation_id) or "unknown"] += 1
+    return {"conversations": db.scalar(select(func.count()).select_from(Conversation)) or 0,
+            "message_intents": intents, "recorded_turns": turns, "outcomes": outcomes,
+            "unresolved_message_intents": dict(unresolved),
+            "automated_answer_rate": outcomes.get("answered", 0) / turns if turns else None,
+            "fallback_rate": outcomes.get("fallback", 0) / turns if turns else None,
+            "tickets": total_tickets, "escalations": total_tickets,
+            "resolved_tickets": resolved, "ticket_resolution_rate": resolved / total_tickets if total_tickets else None,
+            "average_response_seconds": db.scalar(select(func.avg(Message.response_seconds)))}

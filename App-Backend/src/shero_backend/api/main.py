@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
+from shero_backend.api.routes.evaluations import router as evaluations_router
 from shero_backend.api.routes.admin import router as admin_router
 from shero_backend.api.routes.admin_tickets import router as admin_tickets_router
 from shero_backend.api.routes.auth import router as auth_router
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(evaluations_router)
 app.include_router(admin_tickets_router)
 app.include_router(chat_router)
 app.include_router(faq_index_router)
