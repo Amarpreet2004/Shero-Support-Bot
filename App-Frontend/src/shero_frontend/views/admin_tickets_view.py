@@ -3,6 +3,8 @@ from typing import Any
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import (
     admin_assign_ticket,
     admin_get_conversation_messages,
@@ -267,7 +269,7 @@ def _render_ticket_detail(
 
 @st.fragment
 def render_admin_tickets_view() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     render_header_title("Ticket Overview")
 
     reviewers_res = admin_list_reviewers(access_token=access_token)

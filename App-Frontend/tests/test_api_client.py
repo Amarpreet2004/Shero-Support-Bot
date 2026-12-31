@@ -1,5 +1,11 @@
 import httpx
 import json
+from base64 import urlsafe_b64encode
+from types import SimpleNamespace
+
+import pytest
+
+from shero_frontend import auth_session
 from shero_frontend.api_client import (
     check_health,
     create_ticket,
@@ -64,6 +70,39 @@ def test_login_user_error_response(monkeypatch):
     assert result["ok"] is False
     assert result["status_code"] == 401
     assert "Invalid" in result["message"]
+
+
+@pytest.mark.parametrize(("portal", "path"), [
+    ("customer", "/auth/refresh"),
+    ("reviewer", "/auth/reviewer/refresh"),
+    ("admin", "/admin/refresh"),
+])
+def test_expired_access_uses_and_rotates_saved_refresh_token(monkeypatch, portal, path):
+    """Send only the saved refresh token and use the replacement before the next request."""
+    expired = urlsafe_b64encode(b'{"exp":0}').decode().rstrip("=")
+    fresh = urlsafe_b64encode(b'{"exp":4102444800}').decode().rstrip("=")
+    state = {"portal": portal, "access_token": f"header.{expired}.sig", "refresh_token": "saved"}
+    new_access = f"header.{fresh}.sig"
+    calls, cookies = [], []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.url.path == path:
+            assert "Authorization" not in request.headers
+            assert json.loads(request.content) == {"refresh_token": "saved"}
+            return httpx.Response(200, json={"access_token": new_access, "refresh_token": "rotated"})
+        assert request.headers["Authorization"] == f"Bearer {new_access}"
+        return httpx.Response(200, json={"id": "user-1"})
+
+    monkeypatch.setattr(httpx, "Client", _mock_client(handler))
+    monkeypatch.setattr(auth_session, "st", SimpleNamespace(session_state=state))
+    monkeypatch.setattr(auth_session, "save_refresh_cookie", lambda **values: cookies.append(values))
+    token = auth_session.current_access_token()
+    assert get_current_user(token, base_url="http://testserver")["ok"]
+    assert auth_session.current_access_token() == new_access
+    assert state["refresh_token"] == "rotated"
+    assert cookies == [{"refresh_token": "rotated", "portal": portal}]
+    assert calls == [path, "/auth/me"]
 
 
 def test_get_current_user_and_logout(monkeypatch):

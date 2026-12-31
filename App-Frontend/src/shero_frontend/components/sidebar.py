@@ -2,6 +2,8 @@ from typing import Any, Literal
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import (
     check_health,
     delete_conversation,
@@ -126,7 +128,7 @@ def _clear_auth_session() -> None:
 
 @st.fragment
 def render_conversations_list() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     active_view = str(st.session_state.get("active_view", "chat"))
     active_conversation_id = str(st.session_state.get("active_conversation_id", ""))
     if not access_token:
@@ -274,7 +276,7 @@ def render_user_footer() -> None:
     st.html('<hr style="border: none; border-top: 1px solid rgba(128, 128, 128, 0.25); margin: 0.35rem 0;" />')
     st.caption(f"Signed in as **{display_name}** ({role_label})")
     if st.button("Logout", icon=":material/logout:", width="stretch", key="sidebar_logout"):
-        token = str(st.session_state.get("access_token", ""))
+        token = current_access_token()
         if token:
             logout_user(access_token=token, portal=portal)
         st.session_state["_pending_clear_cookie"] = True
