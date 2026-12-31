@@ -48,7 +48,7 @@ def _open_create_ticket_dialog(access_token: str) -> None:
             format_func=_format_conv,
         )
         order_id = st.text_input("Order ID (optional)", placeholder="e.g. ORD-1001")
-        submitted = st.form_submit_button("Submit Ticket", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Submit Ticket", type="primary", width="stretch")
 
     if not submitted or not selected_conv:
         return
@@ -110,10 +110,10 @@ def render_tickets_view() -> None:
     with header_col:
         st.subheader("My Support Tickets")
     with action_col:
-        if st.button("New Ticket", icon=":material/add:", type="primary", use_container_width=True):
+        if st.button("New Ticket", icon=":material/add:", type="primary", width="stretch"):
             _open_create_ticket_dialog(access_token)
     with refresh_col:
-        if st.button("Refresh", icon=":material/refresh:", use_container_width=True, key="refresh_tickets_btn"):
+        if st.button("Refresh", icon=":material/refresh:", width="stretch", key="refresh_tickets_btn"):
             st.rerun(scope="fragment")
 
     response = list_customer_tickets(access_token=access_token)
@@ -147,19 +147,21 @@ def render_tickets_view() -> None:
             }
         )
 
-    st.dataframe(rows, use_container_width=True, hide_index=True)
-
-    selected_id = str(st.session_state.get("selected_ticket_id", ""))
-    if selected_id not in ticket_ids:
-        selected_id = ticket_ids[0]
-        st.session_state["selected_ticket_id"] = selected_id
-
-    chosen_id = st.selectbox(
-        "View Ticket Details",
-        options=ticket_ids,
-        index=ticket_ids.index(selected_id),
-        key="customer_ticket_selector",
+    selection = st.dataframe(
+        rows,
+        width="stretch",
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="single-row",
+        key="customer_tickets_table",
     )
+
+    selected_rows = selection.selection.rows
+    if not selected_rows:
+        st.caption("Click a ticket row above to view its details.")
+        return
+
+    chosen_id = ticket_ids[selected_rows[0]]
     st.session_state["selected_ticket_id"] = chosen_id
     st.divider()
     _render_ticket_detail(access_token, chosen_id)

@@ -148,14 +148,22 @@ def publish_reply(ticket_id: str, request: ReviewRequest, auth: Annotated[AuthCo
     if not reply:
         raise HTTPException(422, "Reply cannot be empty")
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    status = {"more_information_needed": "pending_customer",
-              "out_of_policy": "rejected"}.get(request.decision, "pending_action")
+    status = {
+        "refund": "resolved",
+        "return": "resolved",
+        "replacement": "resolved",
+        "more_information_needed": "pending_customer",
+        "out_of_policy": "rejected",
+    }.get(request.decision, "pending_action")
+    resolved_at = None
+    if status in {"rejected", "resolved"}:
+        resolved_at = now
     claimed = ticket.assigned_reviewer_id is None
     result = db.execute(update(Ticket).where(
         Ticket.id == ticket_id, Ticket.reply_published_at.is_(None),
         or_(Ticket.assigned_reviewer_id.is_(None), Ticket.assigned_reviewer_id == auth.user.id),
     ).values(assigned_reviewer_id=auth.user.id, decision=request.decision, public_reply=reply,
-             reply_published_at=now, status=status, resolved_at=now if status == "rejected" else None))
+             reply_published_at=now, status=status, resolved_at=resolved_at))
     if result.rowcount != 1:
         db.rollback()
         raise HTTPException(409, "Ticket was assigned or reviewed by another reviewer")

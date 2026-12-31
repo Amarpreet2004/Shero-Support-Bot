@@ -163,7 +163,7 @@ def _render_fallback_orders(fallback: dict, message_id: str) -> None:
     visible.sort(key=lambda row: float(row.get(sort_field) or 0) if sort_field == "order_total"
                  else str(row.get(sort_field) or ""), reverse=direction == "Descending")
     st.dataframe([{label: row.get(field) or "—" for field, label in labels.items()}
-                  for row in visible], hide_index=True, use_container_width=True)
+                  for row in visible], hide_index=True, width="stretch")
 
 
 def _select_ticket_order(access_token: str, key: str, default_order_id: str | None = None) -> str | None:
@@ -234,7 +234,7 @@ def _open_escalate_dialog(access_token: str, conversation_id: str) -> None:
     st.caption(f"Conversation: `{conversation_id}`")
     with st.form("escalate_ticket_form"):
         order_id = _select_ticket_order(access_token, f"escalate_order_{conversation_id}")
-        submitted = st.form_submit_button("Create Ticket", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Create Ticket", type="primary", width="stretch")
     if not submitted:
         return
     response = create_ticket(

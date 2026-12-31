@@ -179,8 +179,7 @@ def _render_ticket_detail(
     if assigned_id:
         assigned_label = reviewer_names.get(assigned_id, assigned_id)
 
-    st.subheader("Ticket Details")
-    st.caption(f"ID: `{ticket_id}`")
+    st.subheader(f"Ticket `{ticket_id}`")
     meta1, meta2, meta3, meta4 = st.columns(4)
     with meta1:
         st.markdown(f"**Status:** :{color}[{icon} {format_label(status)}]")
@@ -205,12 +204,13 @@ def _render_ticket_detail(
     summary = str(response.get("summary") or "").strip()
     if summary:
         st.markdown("**Conversation Summary**")
-        summary_parts = summary.split(" | ")
-        with st.container(border=True):
-            for part in summary_parts:
-                cleaned = part.strip()
-                if cleaned:
-                    st.caption(cleaned)
+        summary_lines = []
+        for part in summary.split(" | "):
+            cleaned = part.strip()
+            if cleaned:
+                summary_lines.append(cleaned)
+        if summary_lines:
+            st.info("\n\n".join(summary_lines))
 
     st.markdown("#### Change Reviewer")
     if not reviewers:
