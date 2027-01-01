@@ -31,13 +31,25 @@ def lookup_order(
         }
 
 
-def list_orders(*, customer_id: str | None = None, session_factory=SessionLocal) -> dict:
+def list_orders(
+    *,
+    customer_id: str | None = None,
+    session_factory=SessionLocal,
+    limit: int | None = None,
+    oldest: bool = False,
+) -> dict:
     """Return order summaries for the authenticated customer."""
     if not customer_id or not customer_id.strip():
         return {"found": False, "message": "Please sign in to check your orders."}
 
     with session_factory() as session:
         orders = list_customer_orders(session, customer_id)
+        if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0:
+            orders = sorted(
+                orders,
+                key=lambda order: (order.order_date or "", order.order_id),
+                reverse=not oldest,
+            )[:limit]
         return {
             "found": True,
             "orders": [

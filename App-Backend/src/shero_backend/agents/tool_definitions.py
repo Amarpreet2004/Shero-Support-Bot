@@ -30,10 +30,19 @@ def lookup_order(order_id: str, intent: Intent, config: RunnableConfig) -> dict:
 
 
 @tool
-def list_orders(intent: Intent, config: RunnableConfig) -> dict:
-    """List order numbers, product names, statuses and dates for the signed-in customer."""
+def list_orders(
+    intent: Intent,
+    config: RunnableConfig,
+    limit: int | None = None,
+    oldest: bool = False,
+) -> dict:
+    """List order numbers, product names, statuses and dates for the signed-in customer.
+
+    Pass limit (e.g. 5 for 'last 5 orders') to return only the most recent orders,
+    or set oldest=True with limit to return the earliest orders.
+    """
     customer_id = config.get("configurable", {}).get("customer_id")
-    return list_customer_orders(customer_id=customer_id)
+    return list_customer_orders(customer_id=customer_id, limit=limit, oldest=oldest)
 
 
 @tool
