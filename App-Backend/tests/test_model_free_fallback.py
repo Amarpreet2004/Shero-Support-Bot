@@ -261,3 +261,15 @@ def test_chat_draft_marks_order_selection_for_frontend(tmp_path):
             assert '"suggested_order_id": "ORD-0001"' in saved.thinking_json
     finally:
         engine.dispose()
+
+
+
+def test_offline_list_request_returns_all_customer_orders(monkeypatch):
+    monkeypatch.setattr(fallback_chat, "classify_intent", lambda _: "orders")
+    monkeypatch.setattr(fallback_chat, "list_customer_orders", lambda db, customer: [
+        SimpleNamespace(**{field: (f"ORD-{n}" if field == "order_id" else None)
+                           for field in fallback_chat.ORDER_FIELDS}) for n in range(1, 4)
+    ])
+    result = fallback_chat.reply(None, "one", "show my first two orders")
+    assert [order["order_id"] for order in result["fallback"]["orders"]] == ["ORD-1", "ORD-2", "ORD-3"]
+    assert result["fallback"]["order_list"] is True

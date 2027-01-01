@@ -106,8 +106,8 @@ def test_save_auth_session_sets_portal_view(monkeypatch):
 
     _save_auth_session("admin", "tok-a", "ref-a", {"user_name": "admin"})
     assert fake_state["portal"] == "admin"
-    assert fake_state["active_view"] == "admin"
+    assert fake_state["active_view"] == "admin_tickets"
 
     _save_auth_session("reviewer", "tok-r", "ref-r", {"user_name": "rev"})
     assert fake_state["portal"] == "reviewer"
-    assert fake_state["active_view"] == "reviewer"
+    assert fake_state["active_view"] == "reviewer_tickets"

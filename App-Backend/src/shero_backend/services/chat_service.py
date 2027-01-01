@@ -17,7 +17,6 @@ from shero_backend.services.conversation_service import (
     start_conversation,
 )
 from shero_backend.services.intents import valid_intent
-from shero_backend.services.order_requests import asks_for_unidentified_order
 from shero_backend.services.safety import needs_handoff, redact
 
 
@@ -83,8 +82,7 @@ def _handle_message_stream(db: Session, customer_id: str, message: str, conversa
     try:
         updates = ([{"safety_handoff": {"reply": "This issue needs human review. Would you like human support?", "intent": "human_handoff", "outcome": "handoff_offered"}}]
                    if needs_handoff(message, history) else
-                   [{"order_id_required": {"reply": "Please provide your order ID so I can check it.", "intent": "order_status", "outcome": "pending"}}]
-                   if not saved_state.get("pending_ticket") and not saved_state.get("chat_closed") and asks_for_unidentified_order(message) else (graph or _get_chat_graph()).stream(
+                   (graph or _get_chat_graph()).stream(
             {
                 **saved_state,
                 "customer_id": customer_id,
