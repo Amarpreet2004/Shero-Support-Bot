@@ -7,7 +7,7 @@ from shero_backend.agents.prompts import OUT_OF_SCOPE_REPLY, SYSTEM
 from shero_backend.agents.tool_definitions import TOOLS
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.services.intents import valid_intent
-from shero_backend.services.order_requests import ORDER_ID, requests_order_list
+from shero_backend.services.order_requests import ORDER_ID
 
 TOOL_NAMES = {tool.name for tool in TOOLS}
 DIRECT = {
@@ -81,7 +81,7 @@ def _handle_reply(ai_msg, results):
 
 
 def _valid_order_request(name, arguments, messages):
-    if not messages or name not in {"list_orders", "lookup_order"}:
+    if not messages or name != "lookup_order":
         return True
 
     customer_messages = [
@@ -89,10 +89,6 @@ def _valid_order_request(name, arguments, messages):
         for message in messages
         if isinstance(message, dict) and message.get("role") in {"user", "customer"}
     ]
-    if name == "list_orders":
-        latest = customer_messages[-1] if customer_messages else ""
-        return requests_order_list(latest)
-
     supplied_ids = {
         match.group(1)
         for message in customer_messages
@@ -113,7 +109,7 @@ def _prepare_tools(state, calls):
             not isinstance(name, str)
             or name not in TOOL_NAMES
             or not isinstance(arguments, dict)
-            or any(not isinstance(value, str) for value in arguments.values())
+            or any(not (isinstance(value, (str, int, bool)) or value is None) for value in arguments.values())
         ):
             continue
 

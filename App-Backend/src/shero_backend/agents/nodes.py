@@ -54,7 +54,13 @@ def lookup_order_node(state):
 
 def list_orders_node(state):
     """List the customer's orders within the configured order set."""
-    result = list_orders(customer_id=state.get("customer_id"), session_factory=_chat_session_factory)
+    args = state["tool_call"]["arguments"]
+    result = list_orders(
+        customer_id=state.get("customer_id"),
+        session_factory=_chat_session_factory,
+        limit=args.get("limit"),
+        oldest=bool(args.get("oldest", False)),
+    )
     if result["found"] and _allowed_orders is not None:
         result["orders"] = [order for order in result["orders"] if order["order_id"] in _allowed_orders]
     return save_tool_result(state, result)
