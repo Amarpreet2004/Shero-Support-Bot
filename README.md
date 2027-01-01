@@ -4,7 +4,7 @@ Shero Support Bot is an e-commerce AI customer support platform. It combines a F
 
 ## Projects & Documentation
 
-| Project / Path | Responsibility |
+| Project | Responsibility |
 | --- | --- |
 | [Backend](App-Backend/) | FastAPI API, SQLite ORM, ChromaDB hybrid FAQ RAG, LangGraph agent, ticket workflows, analytics, RAG evaluation |
 | [Frontend](App-Frontend/) | Streamlit portals for **Customer** (`/customer`), **Reviewer** (`/reviewer`), and **Admin** (`/admin`) |
