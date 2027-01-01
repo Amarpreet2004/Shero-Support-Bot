@@ -64,7 +64,7 @@ def lookup_order_node(state):
 
 
 def list_orders_node(state):
-    args = state["tool_call"]["arguments"]
+    args = (state.get("tool_call") or {}).get("arguments", {})
 
     oldest = args.get("oldest", False)
     if isinstance(oldest, str):
@@ -74,6 +74,7 @@ def list_orders_node(state):
         session_factory=_chat_session_factory,
         limit=args.get("limit"),
         oldest=oldest is True,
+        **{key: args[key] for key in ("start", "end") if key in args},
     )
     
     if result["found"] and _allowed_orders is not None:

@@ -1,7 +1,7 @@
 """Read an order from the existing order service."""
 
 from shero_backend.repositories.database import SessionLocal
-from shero_backend.services.order_service import get_customer_order, list_customer_orders
+from shero_backend.services.order_service import get_customer_order, list_customer_orders, select_order_range
 
 
 def lookup_order(
@@ -37,14 +37,22 @@ def list_orders(
     session_factory=SessionLocal,
     limit: int | None = None,
     oldest: bool = False,
+    start: int | None = None,
+    end: int | None = None,
 ) -> dict:
     """Return order summaries for the authenticated customer."""
     if not customer_id or not customer_id.strip():
         return {"found": False, "message": "Please sign in to check your orders."}
 
     with session_factory() as session:
-        orders = list_customer_orders(session, customer_id)
-        if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0:
+        if start is not None or end is not None:
+            try:
+                orders = select_order_range(session, customer_id, start, end)
+            except ValueError as exc:
+                return {"found": False, "message": str(exc)}
+        else:
+            orders = list_customer_orders(session, customer_id)
+        if start is None and end is None and isinstance(limit, int) and not isinstance(limit, bool) and limit > 0:
             orders = sorted(
                 orders,
                 key=lambda order: (order.order_date or "", order.order_id),

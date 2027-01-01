@@ -7,7 +7,6 @@ from shero_backend.agents.prompts import OUT_OF_SCOPE_REPLY, SYSTEM
 from shero_backend.agents.tool_definitions import TOOLS
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.services.intents import valid_intent
-from shero_backend.services.order_requests import ORDER_ID
 
 TOOL_NAMES = {tool.name for tool in TOOLS}
 DIRECT = {
@@ -80,24 +79,6 @@ def _handle_reply(ai_msg, results):
     return {**DIRECT, "intent": intent, "reply": reply}
 
 
-def _valid_order_request(name, arguments, messages):
-    if not messages or name != "lookup_order":
-        return True
-
-    customer_messages = [
-        message.get("content", "")
-        for message in messages
-        if isinstance(message, dict) and message.get("role") in {"user", "customer"}
-    ]
-    supplied_ids = {
-        match.group(1)
-        for message in customer_messages
-        for match in ORDER_ID.finditer(message)
-    }
-    requested = ORDER_ID.fullmatch(arguments.get("order_id", "").strip())
-    return requested is not None and requested.group(1) in supplied_ids
-
-
 def _prepare_tools(state, calls):
     attempts = dict(state.get("tool_attempts", {}))
     batch, intents = [], set()
@@ -116,13 +97,6 @@ def _prepare_tools(state, calls):
         intent = valid_intent(arguments.get("intent"))
         if intent == "unsupported":
             return {**DIRECT, "intent": intent, "reply": OUT_OF_SCOPE_REPLY}
-
-        if not _valid_order_request(name, arguments, state.get("messages")):
-            return {
-                **DIRECT,
-                "intent": "order_status",
-                "reply": "Please provide your order ID so I can check it.",
-            }
 
         intents.add(intent)
         item = {

@@ -35,22 +35,30 @@ def list_orders(
     config: RunnableConfig,
     limit: int | None = None,
     oldest: bool = False,
+    start: int | None = None,
+    end: int | None = None,
 ) -> dict:
     """List order numbers, product names, statuses and dates for the signed-in customer.
 
     Pass limit (e.g. 5 for 'last 5 orders') to return only the most recent orders,
-    or set oldest=True with limit to return the earliest orders.
+    or set oldest=True with limit to return the earliest orders. For an inclusive
+    range, pass start and end: positive counts newest first, negative oldest first.
+    For example, start=5,end=5 selects the fifth newest; start=-1,end=-5
+    selects the five oldest. Omit start and end for the limit-based behavior.
     """
     customer_id = config.get("configurable", {}).get("customer_id")
-    return list_customer_orders(customer_id=customer_id, limit=limit, oldest=oldest)
+    options = {"limit": limit, "oldest": oldest}
+    if start is not None or end is not None:
+        options.update(start=start, end=end)
+    return list_customer_orders(customer_id=customer_id, **options)
 
 
 @tool
 def create_ticket(category: TicketCategory, summary: str, contact_channel: str,
-                  intent: Intent, order_id: str = "") -> dict:
+                    intent: Intent, order_id: str = "") -> dict:
     """Prepare a ticket draft for customer confirmation, not a submitted ticket."""
     return prepare_ticket({"category": category, "summary": summary,
-                           "contact_channel": contact_channel, "order_id": order_id})
+                            "contact_channel": contact_channel, "order_id": order_id})
 
 
 TOOLS = [search_faq, lookup_order, list_orders, create_ticket]

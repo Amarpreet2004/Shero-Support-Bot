@@ -30,7 +30,7 @@ def test_order_tools_use_only_trusted_config(monkeypatch):
     assert result == {"found": True}
     assert calls == [("ORD-1", "owner")]
 
-    monkeypatch.setattr(tool_definitions, "list_customer_orders", lambda customer_id: {"customer": customer_id})
+    monkeypatch.setattr(tool_definitions, "list_customer_orders", lambda customer_id, **kwargs: {"customer": customer_id})
     assert tool_definitions.list_orders.invoke({"intent": "order_status"}, config={}) == {"customer": None}
 
 
