@@ -43,3 +43,15 @@ def test_ingest_and_reset_auth_data(tmp_path, monkeypatch):
     reset(db_path, chroma_dir)
     assert not db_path.exists()
     assert not chroma_dir.exists()
+
+
+def test_seed_ingestion_can_skip_remote_embeddings(tmp_path):
+    scripts = Path(__file__).resolve().parents[1] / "scripts"
+    ingest = runpy.run_path(str(scripts / "ingest_all.py"))["ingest_all"]
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Offline setup requested FAQ embeddings")
+    ingest.__globals__["ingest_faq"] = unexpected
+    result = ingest(tmp_path / "offline.db", tmp_path / "index", index_faq=False)
+    assert result["Users"] == 5
+    assert result["FAQ index"]["skipped"] is True
+    assert not (tmp_path / "index").exists()

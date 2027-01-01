@@ -18,6 +18,10 @@ def _save_auth_session(
     default_view = portal
     if portal == "customer":
         default_view = "chat"
+    elif portal == "admin":
+        default_view = "admin_tickets"
+    elif portal == "reviewer":
+        default_view = "reviewer_tickets"
     st.session_state["active_view"] = default_view
 
 
@@ -26,7 +30,7 @@ def _render_login_form(portal: str) -> None:
     with st.form(f"login_form_{portal}", clear_on_submit=False):
         user_name = st.text_input("Username", placeholder="Enter your username")
         password = st.text_input("Password", type="password", placeholder="Enter your password")
-        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
 
     if not submitted:
         return

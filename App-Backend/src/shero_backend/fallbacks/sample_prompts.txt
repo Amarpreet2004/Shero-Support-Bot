@@ -1,0 +1,9 @@
+Send these one at a time while Gemini is unavailable to test the model-free fallback:
+Intent	Test query	Expected result
+Greeting	Hello	“Hello, how can I help you?”
+Human escalation	I need a human agent to review this.	A prompt for ticket category and description
+Complaint / ticket draft	My product arrived damaged.	A prompt for ticket category and description
+Specific order	Where is order ORD-0001?	Details for that order, if it belongs to the signed-in user
+Order list	List my orders.	The user’s orders with filter and sort controls
+FAQ	How long does standard delivery take?	Approved FAQ answer with citation IDs and scores
+FAQ with no match	What is your policy for teleporting parcels?	A grounded “unable to process” reply if no citation meets the threshold

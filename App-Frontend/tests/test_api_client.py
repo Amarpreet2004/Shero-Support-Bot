@@ -1,10 +1,14 @@
 import httpx
+import json
 from shero_frontend.api_client import (
     check_health,
+    create_ticket,
     get_current_user,
     login_user,
+    list_customer_orders,
     logout_user,
     register_user,
+    stream_chat_message,
 )
 
 
@@ -92,3 +96,48 @@ def test_register_user_connection_error(monkeypatch):
     result = register_user("alice", "alice@example.com", "password123", base_url="http://testserver")
     assert result["ok"] is False
     assert result["error_code"] == "CONNECTION_ERROR"
+
+
+def test_fallback_ticket_sends_customer_details(monkeypatch):
+    """Include the prompted category and description in ticket creation."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/tickets"
+        assert json.loads(request.content) == {
+            "conversation_id": "con-1", "category": "Product issue",
+            "description": "My damaged mug arrived with a broken handle",
+        }
+        return httpx.Response(201, json={"id": "ticket-1"})
+
+    monkeypatch.setattr(httpx, "Client", _mock_client(handler))
+    result = create_ticket("token", "con-1", category="Product issue",
+                           description="My damaged mug arrived with a broken handle",
+                           base_url="http://testserver")
+    assert result["id"] == "ticket-1"
+
+
+def test_list_customer_orders_for_ticket_dropdown(monkeypatch):
+    """Load owned order options through the authenticated orders endpoint."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/orders"
+        assert request.headers["Authorization"] == "Bearer token"
+        return httpx.Response(200, json=[{"order_id": "ORD-0001", "product_name": "Mug"}])
+
+    monkeypatch.setattr(httpx, "Client", _mock_client(handler))
+    response = list_customer_orders("token", base_url="http://testserver")
+    assert response["data"] == [{"order_id": "ORD-0001", "product_name": "Mug"}]
+
+
+def test_ticket_confirmation_stream_sends_order_id(monkeypatch):
+    """Pass the dropdown selection to chat ticket confirmation."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/chat"
+        assert json.loads(request.content) == {
+            "message": "yes", "stream": True, "conversation_id": "con-1",
+            "order_id": "ORD-0001",
+        }
+        return httpx.Response(200, text='{"event":"completed","answer":"created"}\n')
+
+    monkeypatch.setattr(httpx, "Client", _mock_client(handler))
+    events = list(stream_chat_message("token", "yes", "con-1",
+                                      base_url="http://testserver", order_id="ORD-0001"))
+    assert events[0]["answer"] == "created"

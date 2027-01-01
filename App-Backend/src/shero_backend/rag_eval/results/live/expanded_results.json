@@ -1,0 +1,3516 @@
+[
+  {
+    "query": "Once a standard shipment leaves, when should it arrive?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-001",
+          "FAQ-051"
+        ],
+        "seconds": 0.055218800000147894,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-051",
+          "FAQ-001",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-059"
+        ],
+        "seconds": 1.186946199999511,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-051",
+          "FAQ-001",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-059"
+        ],
+        "seconds": 1.151090500000464,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Standard delivery takes 3 to 5 business days after dispatch.",
+    "answer_seconds": 4.86182430000008,
+    "sources": [
+      "FAQ-051",
+      "FAQ-001",
+      "FAQ-009",
+      "FAQ-052",
+      "FAQ-059"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-001",
+      "FAQ-051"
+    ]
+  },
+  {
+    "query": "If express is available, how many business days does shipping take?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-002",
+          "FAQ-019"
+        ],
+        "seconds": 0.027682500000082655,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-002",
+          "FAQ-052",
+          "FAQ-051",
+          "FAQ-009",
+          "FAQ-001"
+        ],
+        "seconds": 4.421184799999537,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-002",
+          "FAQ-052",
+          "FAQ-051",
+          "FAQ-009",
+          "FAQ-001"
+        ],
+        "seconds": 1.6934614000001602,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Express delivery takes 1 to 2 business days after dispatch where available.",
+    "answer_seconds": 13.616089099999954,
+    "sources": [
+      "FAQ-002",
+      "FAQ-052",
+      "FAQ-009",
+      "FAQ-051",
+      "FAQ-008"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-002",
+      "FAQ-052"
+    ]
+  },
+  {
+    "query": "What determines the delivery fee shown at checkout?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-044",
+          "FAQ-058"
+        ],
+        "seconds": 0.018996900000274763,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-003",
+          "FAQ-053",
+          "FAQ-025",
+          "FAQ-075",
+          "FAQ-059"
+        ],
+        "seconds": 1.2342655000002196,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-003",
+          "FAQ-053",
+          "FAQ-025",
+          "FAQ-075",
+          "FAQ-059"
+        ],
+        "seconds": 3.704334399999425,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Delivery charges are shown at checkout based on the shipping option and destination.",
+    "answer_seconds": 25.041148999999677,
+    "sources": [
+      "FAQ-003",
+      "FAQ-053",
+      "FAQ-025",
+      "FAQ-075",
+      "FAQ-009"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-003",
+      "FAQ-053"
+    ]
+  },
+  {
+    "query": "Can I see if my PIN code is eligible for delivery?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-061",
+          "FAQ-054"
+        ],
+        "seconds": 0.026768499999889173,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-054",
+          "FAQ-004",
+          "FAQ-008",
+          "FAQ-003",
+          "FAQ-053"
+        ],
+        "seconds": 1.3291225000002669,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-054",
+          "FAQ-004",
+          "FAQ-008",
+          "FAQ-003",
+          "FAQ-053"
+        ],
+        "seconds": 1.1998245000004317,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Delivery is available to eligible Indian postal codes shown at checkout.",
+    "answer_seconds": 9.210475100000622,
+    "sources": [
+      "FAQ-054",
+      "FAQ-004",
+      "FAQ-003",
+      "FAQ-008",
+      "FAQ-051"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-004",
+      "FAQ-054"
+    ]
+  },
+  {
+    "query": "My parcel has not shipped yet. How do I update its address?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-010",
+          "FAQ-006",
+          "FAQ-005",
+          "FAQ-055"
+        ],
+        "seconds": 0.0227007000003141,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.3065735963827292
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.5706417189553201
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-055",
+          "FAQ-005",
+          "FAQ-078",
+          "FAQ-028",
+          "FAQ-027"
+        ],
+        "seconds": 1.2032484000001205,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-055",
+          "FAQ-005",
+          "FAQ-078",
+          "FAQ-028",
+          "FAQ-027"
+        ],
+        "seconds": 1.1658464000001914,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support before dispatch to request an address change.",
+    "answer_seconds": 9.208187399999588,
+    "sources": [
+      "FAQ-055",
+      "FAQ-005",
+      "FAQ-078",
+      "FAQ-028",
+      "FAQ-077"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-005",
+      "FAQ-055"
+    ]
+  },
+  {
+    "query": "Can I use my order number to see where the parcel is?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-006",
+          "FAQ-078",
+          "FAQ-074",
+          "FAQ-018"
+        ],
+        "seconds": 0.01767180000024382,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-006",
+          "FAQ-056",
+          "FAQ-010",
+          "FAQ-078",
+          "FAQ-007"
+        ],
+        "seconds": 1.1187423000001218,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-006",
+          "FAQ-056",
+          "FAQ-010",
+          "FAQ-078",
+          "FAQ-007"
+        ],
+        "seconds": 1.2771558000004006,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Yes, you can use your order number to check the current order status.",
+    "answer_seconds": 18.678088800000296,
+    "sources": [
+      "FAQ-006",
+      "FAQ-056",
+      "FAQ-010",
+      "FAQ-078",
+      "FAQ-007"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-006",
+      "FAQ-056"
+    ]
+  },
+  {
+    "query": "The estimated arrival date has passed. What should I do about the delay?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-076"
+        ],
+        "seconds": 0.028292799999690033,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-007",
+          "FAQ-057",
+          "FAQ-078",
+          "FAQ-010",
+          "FAQ-056"
+        ],
+        "seconds": 1.766831899999488,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-007",
+          "FAQ-057",
+          "FAQ-078",
+          "FAQ-010",
+          "FAQ-056"
+        ],
+        "seconds": 1.3105125000001863,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "I'd be happy to help look into that for you. Could you please provide your order ID?",
+    "answer_seconds": 1.5470997000002171,
+    "sources": [],
+    "route": "reply",
+    "generated": false,
+    "expected_faq_ids": [
+      "FAQ-007",
+      "FAQ-057"
+    ]
+  },
+  {
+    "query": "Is Saturday or Sunday delivery dependent on the courier?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-025",
+          "FAQ-005",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-003"
+        ],
+        "seconds": 0.027350599999408587,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-058",
+          "FAQ-008",
+          "FAQ-059",
+          "FAQ-009",
+          "FAQ-051"
+        ],
+        "seconds": 1.3904809000005116,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-058",
+          "FAQ-008",
+          "FAQ-059",
+          "FAQ-009",
+          "FAQ-051"
+        ],
+        "seconds": 1.1745353000005707,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Yes, weekend delivery depends on the courier and delivery location.",
+    "answer_seconds": 7.282168000000638,
+    "sources": [
+      "FAQ-008",
+      "FAQ-058",
+      "FAQ-059",
+      "FAQ-009",
+      "FAQ-052"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-008",
+      "FAQ-058"
+    ]
+  },
+  {
+    "query": "Will choosing a specific arrival time be guaranteed?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-029",
+          "FAQ-009",
+          "FAQ-071"
+        ],
+        "seconds": 0.016599999999925785,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-059",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-052",
+          "FAQ-057"
+        ],
+        "seconds": 1.164530800000648,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-059",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-052",
+          "FAQ-057"
+        ],
+        "seconds": 1.193045200000597,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "A specific delivery time cannot be guaranteed.",
+    "answer_seconds": 4.844567199999801,
+    "sources": [
+      "FAQ-059",
+      "FAQ-009",
+      "FAQ-052",
+      "FAQ-002",
+      "FAQ-007"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-009",
+      "FAQ-059"
+    ]
+  },
+  {
+    "query": "Will I get an update when my order is dispatched?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-078",
+          "FAQ-010"
+        ],
+        "seconds": 0.020806500000617234,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-010",
+          "FAQ-060",
+          "FAQ-006",
+          "FAQ-051",
+          "FAQ-056"
+        ],
+        "seconds": 1.190096899999844,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-010",
+          "FAQ-060",
+          "FAQ-006",
+          "FAQ-051",
+          "FAQ-056"
+        ],
+        "seconds": 1.2064513999994233,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "A dispatch update is sent when the order ships.",
+    "answer_seconds": 10.386462299999948,
+    "sources": [
+      "FAQ-060",
+      "FAQ-010",
+      "FAQ-051",
+      "FAQ-006",
+      "FAQ-078"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-010",
+      "FAQ-060"
+    ]
+  },
+  {
+    "query": "What is the deadline for asking to send an eligible item back?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-061",
+          "FAQ-062"
+        ],
+        "seconds": 0.0235036999993099,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-061",
+          "FAQ-011",
+          "FAQ-019",
+          "FAQ-069",
+          "FAQ-068"
+        ],
+        "seconds": 1.5380204000002777,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-061",
+          "FAQ-011",
+          "FAQ-019",
+          "FAQ-069",
+          "FAQ-068"
+        ],
+        "seconds": 1.0589998000004925,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Eligible items can be requested for return within 7 days of delivery. Requests after 7 days are reviewed individually by contacting support.",
+    "answer_seconds": 7.858616200000142,
+    "sources": [
+      "FAQ-011",
+      "FAQ-061",
+      "FAQ-019",
+      "FAQ-062",
+      "FAQ-066"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-011",
+      "FAQ-061"
+    ]
+  },
+  {
+    "query": "How do I begin a return and what information should I include?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-048",
+          "FAQ-081",
+          "FAQ-056",
+          "FAQ-012",
+          "FAQ-017"
+        ],
+        "seconds": 0.023435600000084378,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.25,
+            "ndcg": 0.2640681225725909
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-062",
+          "FAQ-063",
+          "FAQ-012",
+          "FAQ-066",
+          "FAQ-013"
+        ],
+        "seconds": 1.2885105000004842,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-062",
+          "FAQ-063",
+          "FAQ-012",
+          "FAQ-066",
+          "FAQ-013"
+        ],
+        "seconds": 1.223039499999686,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "To begin a return, contact support with your order number and reason within 7 days of delivery. Return items unused with their original packaging and accessories where applicable.",
+    "answer_seconds": 8.052974300000642,
+    "sources": [
+      "FAQ-062",
+      "FAQ-012",
+      "FAQ-063",
+      "FAQ-013",
+      "FAQ-066"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-012",
+      "FAQ-062"
+    ]
+  },
+  {
+    "query": "Does a returned item need to be unused with its accessories?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-013",
+          "FAQ-073",
+          "FAQ-016"
+        ],
+        "seconds": 0.027348300000085146,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-016",
+          "FAQ-063",
+          "FAQ-066",
+          "FAQ-013",
+          "FAQ-014"
+        ],
+        "seconds": 1.2121541999995316,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 0.5,
+            "ndcg": 0.6509209298071326
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-016",
+          "FAQ-063",
+          "FAQ-066",
+          "FAQ-013",
+          "FAQ-014"
+        ],
+        "seconds": 1.229346699999951,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 0.5,
+            "ndcg": 0.6509209298071326
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Yes, return items unused with their original packaging and accessories where applicable.",
+    "answer_seconds": 4.085020600000462,
+    "sources": [
+      "FAQ-013",
+      "FAQ-063",
+      "FAQ-064",
+      "FAQ-016",
+      "FAQ-014"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-013",
+      "FAQ-063"
+    ]
+  },
+  {
+    "query": "Would support review an opened item based on the reason I return it?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-014",
+          "FAQ-064",
+          "FAQ-018",
+          "FAQ-019"
+        ],
+        "seconds": 0.026092099999914353,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-064",
+          "FAQ-014",
+          "FAQ-017",
+          "FAQ-067",
+          "FAQ-068"
+        ],
+        "seconds": 1.219289600000593,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-064",
+          "FAQ-014",
+          "FAQ-017",
+          "FAQ-067",
+          "FAQ-068"
+        ],
+        "seconds": 1.3162662000004275,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Opened items are assessed by support according to the product and reason for return.",
+    "answer_seconds": 4.600682199999937,
+    "sources": [
+      "FAQ-064",
+      "FAQ-014",
+      "FAQ-019",
+      "FAQ-017",
+      "FAQ-067"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-014",
+      "FAQ-064"
+    ]
+  },
+  {
+    "query": "My item arrived damaged. When should I notify support?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-015",
+          "FAQ-038"
+        ],
+        "seconds": 0.01746949999960634,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-065",
+          "FAQ-015",
+          "FAQ-041",
+          "FAQ-020",
+          "FAQ-070"
+        ],
+        "seconds": 1.2103053000000727,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-065",
+          "FAQ-015",
+          "FAQ-041",
+          "FAQ-020",
+          "FAQ-070"
+        ],
+        "seconds": 1.3030386000000362,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Report damaged products to support within 7 days of delivery for review.",
+    "answer_seconds": 8.818798100000095,
+    "sources": [
+      "FAQ-065",
+      "FAQ-015",
+      "FAQ-041",
+      "FAQ-011",
+      "FAQ-061"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-015",
+      "FAQ-065"
+    ]
+  },
+  {
+    "query": "Should I keep the original box and accessories?",
+    "retrieval": {
+      "keyword": {
+        "ids": [],
+        "seconds": 0.02310510000006616,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-016",
+          "FAQ-066",
+          "FAQ-063",
+          "FAQ-064",
+          "FAQ-014"
+        ],
+        "seconds": 1.146310099999937,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-016",
+          "FAQ-066",
+          "FAQ-063",
+          "FAQ-064",
+          "FAQ-014"
+        ],
+        "seconds": 1.150720800000272,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Keep the original packaging and accessories for an eligible return.",
+    "answer_seconds": 12.830956899999364,
+    "sources": [
+      "FAQ-016",
+      "FAQ-066",
+      "FAQ-063",
+      "FAQ-014",
+      "FAQ-064"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-016",
+      "FAQ-066"
+    ]
+  },
+  {
+    "query": "Does a support reviewer assess the return first?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-062",
+          "FAQ-038",
+          "FAQ-021",
+          "FAQ-037",
+          "FAQ-048"
+        ],
+        "seconds": 0.019907400000192865,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-067",
+          "FAQ-017",
+          "FAQ-073",
+          "FAQ-046",
+          "FAQ-074"
+        ],
+        "seconds": 1.6516866000001755,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-067",
+          "FAQ-017",
+          "FAQ-073",
+          "FAQ-046",
+          "FAQ-074"
+        ],
+        "seconds": 1.1227287000001525,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Yes, a support reviewer checks the request before a return is approved. A reviewer must first assess the request and approve a refund.",
+    "answer_seconds": 4.167918600000121,
+    "sources": [
+      "FAQ-067",
+      "FAQ-017",
+      "FAQ-023",
+      "FAQ-073",
+      "FAQ-064"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-017",
+      "FAQ-067"
+    ]
+  },
+  {
+    "query": "Can support assess just one item in my order for a return?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-018",
+          "FAQ-019",
+          "FAQ-014",
+          "FAQ-078",
+          "FAQ-062"
+        ],
+        "seconds": 0.016634599999633792,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-068",
+          "FAQ-018",
+          "FAQ-017",
+          "FAQ-062",
+          "FAQ-067"
+        ],
+        "seconds": 2.07512719999977,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-068",
+          "FAQ-018",
+          "FAQ-017",
+          "FAQ-062",
+          "FAQ-067"
+        ],
+        "seconds": 2.3804529999997612,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support to check whether a particular item is eligible for return.",
+    "answer_seconds": 9.468970700000682,
+    "sources": [
+      "FAQ-018",
+      "FAQ-068",
+      "FAQ-012",
+      "FAQ-062",
+      "FAQ-078"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-018",
+      "FAQ-068"
+    ]
+  },
+  {
+    "query": "Can support review my late return request individually?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-057",
+          "FAQ-012",
+          "FAQ-073",
+          "FAQ-062"
+        ],
+        "seconds": 0.024598900000455615,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-017",
+          "FAQ-067",
+          "FAQ-069",
+          "FAQ-026",
+          "FAQ-068"
+        ],
+        "seconds": 1.9611826999998812,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.3065735963827292
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.3065735963827292
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-017",
+          "FAQ-067",
+          "FAQ-069",
+          "FAQ-026",
+          "FAQ-068"
+        ],
+        "seconds": 1.8688062000001082,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.3065735963827292
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.3333333333333333,
+            "ndcg": 0.3065735963827292
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support; requests after 7 days are reviewed individually.",
+    "answer_seconds": 13.428547999999864,
+    "sources": [
+      "FAQ-017",
+      "FAQ-067",
+      "FAQ-069",
+      "FAQ-019",
+      "FAQ-057"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-019",
+      "FAQ-069"
+    ]
+  },
+  {
+    "query": "I got the wrong item. What should I tell support?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-020"
+        ],
+        "seconds": 0.02226790000077017,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-020",
+          "FAQ-070",
+          "FAQ-078",
+          "FAQ-041",
+          "FAQ-062"
+        ],
+        "seconds": 1.8402062999994087,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-020",
+          "FAQ-070",
+          "FAQ-078",
+          "FAQ-041",
+          "FAQ-062"
+        ],
+        "seconds": 1.5918599999995422,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support with your order number and details of the item received.",
+    "answer_seconds": 6.7812079000004815,
+    "sources": [
+      "FAQ-020",
+      "FAQ-070",
+      "FAQ-078",
+      "FAQ-041",
+      "FAQ-042"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-020",
+      "FAQ-070"
+    ]
+  },
+  {
+    "query": "How many business days might a processed refund take?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-019",
+          "FAQ-061",
+          "FAQ-069",
+          "FAQ-022",
+          "FAQ-026"
+        ],
+        "seconds": 0.02451810000002297,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-071",
+          "FAQ-021",
+          "FAQ-026",
+          "FAQ-076",
+          "FAQ-022"
+        ],
+        "seconds": 1.3357777000001079,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-071",
+          "FAQ-021",
+          "FAQ-026",
+          "FAQ-076",
+          "FAQ-022"
+        ],
+        "seconds": 1.5888543999999456,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "After approval and processing, refunds generally take 5 to 7 business days.",
+    "answer_seconds": 4.478098099999443,
+    "sources": [
+      "FAQ-071",
+      "FAQ-021",
+      "FAQ-026",
+      "FAQ-076",
+      "FAQ-022"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-021",
+      "FAQ-071"
+    ]
+  },
+  {
+    "query": "Will the refund go back to the way I originally paid?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-022",
+          "FAQ-026",
+          "FAQ-021",
+          "FAQ-024",
+          "FAQ-023"
+        ],
+        "seconds": 0.027020100000299863,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-072",
+          "FAQ-022",
+          "FAQ-021",
+          "FAQ-071",
+          "FAQ-026"
+        ],
+        "seconds": 1.1993921000002956,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-072",
+          "FAQ-022",
+          "FAQ-021",
+          "FAQ-071",
+          "FAQ-026"
+        ],
+        "seconds": 1.3121718000002147,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Approved refunds are normally sent to the original payment method.",
+    "answer_seconds": 12.005051699999967,
+    "sources": [
+      "FAQ-072",
+      "FAQ-022",
+      "FAQ-023",
+      "FAQ-021",
+      "FAQ-073"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-022",
+      "FAQ-072"
+    ]
+  },
+  {
+    "query": "Is submitting a refund request enough to get it approved?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-024",
+          "FAQ-073",
+          "FAQ-072",
+          "FAQ-023",
+          "FAQ-067"
+        ],
+        "seconds": 0.022586400000363938,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 0.5,
+            "ndcg": 0.6509209298071326
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-073",
+          "FAQ-023",
+          "FAQ-046",
+          "FAQ-017",
+          "FAQ-067"
+        ],
+        "seconds": 2.1800182000006316,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-073",
+          "FAQ-023",
+          "FAQ-046",
+          "FAQ-017",
+          "FAQ-067"
+        ],
+        "seconds": 2.33157140000003,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "No. A reviewer must first assess the request and approve a refund.",
+    "answer_seconds": 11.338846900000135,
+    "sources": [
+      "FAQ-073",
+      "FAQ-023",
+      "FAQ-072",
+      "FAQ-022",
+      "FAQ-067"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-023",
+      "FAQ-073"
+    ]
+  },
+  {
+    "query": "How can I check my refund review using my ticket number?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-074"
+        ],
+        "seconds": 0.03204769999956625,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-074",
+          "FAQ-024",
+          "FAQ-026",
+          "FAQ-076",
+          "FAQ-073"
+        ],
+        "seconds": 1.74771039999996,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-074"
+        ],
+        "seconds": 10.821999300000243,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Use the ticket number to track the review status and published reply.",
+    "answer_seconds": 16.06865199999993,
+    "sources": [
+      "FAQ-074",
+      "FAQ-024",
+      "FAQ-026",
+      "FAQ-076",
+      "FAQ-073"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-024",
+      "FAQ-074"
+    ]
+  },
+  {
+    "query": "Can a reviewer consider refunding the delivery fee?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-025",
+          "FAQ-005",
+          "FAQ-009",
+          "FAQ-007",
+          "FAQ-003"
+        ],
+        "seconds": 0.026009999999587308,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-025",
+          "FAQ-075",
+          "FAQ-023",
+          "FAQ-073",
+          "FAQ-042"
+        ],
+        "seconds": 1.2797025999998368,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-025",
+          "FAQ-075",
+          "FAQ-023",
+          "FAQ-073",
+          "FAQ-042"
+        ],
+        "seconds": 2.194674400000622,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Yes, a reviewer assesses delivery-charge refunds based on the circumstances.",
+    "answer_seconds": 6.429263400000309,
+    "sources": [
+      "FAQ-025",
+      "FAQ-075",
+      "FAQ-023",
+      "FAQ-003",
+      "FAQ-078"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-025",
+      "FAQ-075"
+    ]
+  },
+  {
+    "query": "My refund is overdue. What should I contact support with?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-057",
+          "FAQ-036",
+          "FAQ-038"
+        ],
+        "seconds": 0.02169580000008864,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-026",
+          "FAQ-076",
+          "FAQ-074",
+          "FAQ-024",
+          "FAQ-071"
+        ],
+        "seconds": 1.428578699999889,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-026",
+          "FAQ-076",
+          "FAQ-074",
+          "FAQ-024",
+          "FAQ-071"
+        ],
+        "seconds": 1.363837599999897,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "I'm having trouble right now. Please try again or ask for human support.",
+    "answer_seconds": 43.804916899999625,
+    "sources": [],
+    "route": "reply",
+    "generated": false,
+    "expected_faq_ids": [
+      "FAQ-026",
+      "FAQ-076"
+    ]
+  },
+  {
+    "query": "Who should I contact if I want to cancel before dispatch?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-028",
+          "FAQ-027",
+          "FAQ-055",
+          "FAQ-036"
+        ],
+        "seconds": 0.05061649999970541,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.5,
+            "ndcg": 0.38685280723454163
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-027",
+          "FAQ-028",
+          "FAQ-078",
+          "FAQ-077",
+          "FAQ-055"
+        ],
+        "seconds": 1.9677253999998356,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.8772153153380493
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-027",
+          "FAQ-028",
+          "FAQ-078",
+          "FAQ-077",
+          "FAQ-055"
+        ],
+        "seconds": 1.125204500000109,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.8772153153380493
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support.",
+    "answer_seconds": 10.348154500000419,
+    "sources": [
+      "FAQ-027",
+      "FAQ-028",
+      "FAQ-078",
+      "FAQ-077",
+      "FAQ-055"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-027",
+      "FAQ-077"
+    ]
+  },
+  {
+    "query": "Who can discuss cancellation options after my order ships?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-077",
+          "FAQ-030",
+          "FAQ-029",
+          "FAQ-078"
+        ],
+        "seconds": 0.02401339999960328,
+        "metrics": {
+          "1": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "3": {
+            "recall": 0.0,
+            "precision": 0.0,
+            "mrr": 0.0,
+            "ndcg": 0.0
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 0.25,
+            "ndcg": 0.2640681225725909
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-028",
+          "FAQ-077",
+          "FAQ-078",
+          "FAQ-027",
+          "FAQ-029"
+        ],
+        "seconds": 1.1756004999997458,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-028",
+          "FAQ-077",
+          "FAQ-078",
+          "FAQ-027",
+          "FAQ-029"
+        ],
+        "seconds": 1.133867200000168,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support to discuss available options.",
+    "answer_seconds": 11.979636299999584,
+    "sources": [
+      "FAQ-028",
+      "FAQ-077",
+      "FAQ-078",
+      "FAQ-027",
+      "FAQ-029"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-028",
+      "FAQ-078"
+    ]
+  },
+  {
+    "query": "My payment failed. What can I try before contacting support?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-079",
+          "FAQ-033",
+          "FAQ-032",
+          "FAQ-038"
+        ],
+        "seconds": 0.02073819999986881,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 0.9197207891481876
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-079",
+          "FAQ-032",
+          "FAQ-033",
+          "FAQ-031",
+          "FAQ-048"
+        ],
+        "seconds": 1.2113839000003281,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-079",
+          "FAQ-032",
+          "FAQ-033",
+          "FAQ-031",
+          "FAQ-048"
+        ],
+        "seconds": 1.1447636000002603,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Check your payment method and retry; contact support if the issue continues.",
+    "answer_seconds": 14.820597399999315,
+    "sources": [
+      "FAQ-032",
+      "FAQ-079",
+      "FAQ-033",
+      "FAQ-031",
+      "FAQ-048"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-032",
+      "FAQ-079"
+    ]
+  },
+  {
+    "query": "Will the order confirmation include my invoice?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-080",
+          "FAQ-035",
+          "FAQ-078",
+          "FAQ-018",
+          "FAQ-077"
+        ],
+        "seconds": 0.03437190000022383,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-080",
+          "FAQ-035",
+          "FAQ-010",
+          "FAQ-033",
+          "FAQ-039"
+        ],
+        "seconds": 1.1184198000000833,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-080",
+          "FAQ-035",
+          "FAQ-010",
+          "FAQ-033",
+          "FAQ-039"
+        ],
+        "seconds": 1.030703899999935,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "An order invoice is provided with the order confirmation.",
+    "answer_seconds": 9.431963099999848,
+    "sources": [
+      "FAQ-080",
+      "FAQ-035",
+      "FAQ-010",
+      "FAQ-033",
+      "FAQ-039"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-035",
+      "FAQ-080"
+    ]
+  },
+  {
+    "query": "What should I do to add details to an existing support request?",
+    "retrieval": {
+      "keyword": {
+        "ids": [
+          "FAQ-049"
+        ],
+        "seconds": 0.015328000000408792,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 0.5,
+            "precision": 0.3333333333333333,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          },
+          "5": {
+            "recall": 0.5,
+            "precision": 0.2,
+            "mrr": 1.0,
+            "ndcg": 0.6131471927654584
+          }
+        }
+      },
+      "semantic": {
+        "ids": [
+          "FAQ-049",
+          "FAQ-081",
+          "FAQ-048",
+          "FAQ-037",
+          "FAQ-036"
+        ],
+        "seconds": 2.043181199999708,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      },
+      "hybrid": {
+        "ids": [
+          "FAQ-049",
+          "FAQ-081",
+          "FAQ-048",
+          "FAQ-037",
+          "FAQ-036"
+        ],
+        "seconds": 1.4504493000004004,
+        "metrics": {
+          "1": {
+            "recall": 0.5,
+            "precision": 1.0,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "3": {
+            "recall": 1.0,
+            "precision": 0.6666666666666666,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          },
+          "5": {
+            "recall": 1.0,
+            "precision": 0.4,
+            "mrr": 1.0,
+            "ndcg": 1.0
+          }
+        }
+      }
+    },
+    "errors": [],
+    "answer": "Contact support with your ticket number and the additional details.",
+    "answer_seconds": 13.369076299999506,
+    "sources": [
+      "FAQ-049",
+      "FAQ-081",
+      "FAQ-048",
+      "FAQ-036",
+      "FAQ-070"
+    ],
+    "route": "search_faq",
+    "generated": true,
+    "scores": {
+      "correctness": 1,
+      "faithfulness": 1,
+      "relevance": 1
+    },
+    "expected_faq_ids": [
+      "FAQ-049",
+      "FAQ-081"
+    ]
+  }
+]

@@ -1,30 +1,32 @@
 """Validate and save confirmed support tickets using the repository schema."""
 
 from sqlalchemy.orm import Session
+from typing import get_args
 
-from shero_backend.config.ids import new_ticket_id
-from shero_backend.repositories import conversations, tickets as ticket_repo
+from shero_backend.models.ticket import TicketCategory
 from shero_backend.repositories.database import SessionLocal
-from shero_backend.services.conversation_service import _validate_customer
-from shero_backend.services.order_service import get_customer_order
+from shero_backend.services.ticket_service import create_ticket as create_ticket_service, normalize_summary, ticket_description
 
 
 def prepare_ticket(draft: dict) -> dict:
+    """Validate a proposed ticket and derive its short description."""
     ticket = {}
 
-    for field in ("category", "description", "contact_channel", "order_id"):
+    for field in ("category", "summary", "contact_channel", "order_id"):
         value = draft.get(field, "")
         if not isinstance(value, str):
             raise TypeError(f"{field} must be text.")
         ticket[field] = value.strip()
 
-    if not ticket["category"] or not ticket["description"]:
-        raise ValueError("Please provide the issue category and a short description.")
+    if ticket["category"] not in get_args(TicketCategory) or not ticket["summary"]:
+        raise ValueError("Please provide a valid issue category and summary.")
+    ticket["summary"] = normalize_summary(ticket["summary"])
 
     if ticket["contact_channel"] not in {"chat", "email", "phone"}:
         raise ValueError("Which contact channel do you prefer: chat, email, or phone?")
 
     ticket["order_id"] = ticket["order_id"].upper()
+    ticket["description"] = ticket_description(ticket["summary"])
     return ticket
 
 
@@ -37,56 +39,18 @@ def create_ticket(
     db: Session | None = None,
     session_factory=SessionLocal,
 ) -> dict:
-    """Create a queued Ticket row linked to an existing customer and conversation."""
+    """Validate the draft and delegate ticket creation to the service."""
     ticket_data = prepare_ticket(draft)
-    ticket_id = ticket_id or new_ticket_id()
 
     def _save(session: Session) -> dict:
-        _validate_customer(session, customer_id)
-        if conversations.get_conversation(session, conversation_id, customer_id) is None:
-            raise LookupError("Conversation not found")
-        if ticket_data["order_id"] and get_customer_order(session, customer_id, ticket_data["order_id"]) is None:
-            raise LookupError("Order not found")
-
-        existing = ticket_repo.get_customer_ticket(session, ticket_id, customer_id)
-        if existing is not None:
-            if (existing.conversation_id != conversation_id or
-                    existing.order_id != (ticket_data["order_id"] or None)):
-                raise ValueError("Ticket ID is already in use")
-            return {"ticket_id": existing.id, "status": existing.status}
-        if ticket_repo.get_ticket(session, ticket_id) is not None:
-            raise ValueError("Ticket ID is already in use")
-
-        # Ensure conversation has at least one message for summarize_conversation().
-        if not conversations.list_messages(session, conversation_id):
-            conversations.add_message(
-                session,
-                conversation_id,
-                "customer",
-                f"{ticket_data['category']}: {ticket_data['description']} "
-                f"(preferred channel: {ticket_data['contact_channel']})",
-                intent="create_ticket",
-            )
-
-        record = ticket_repo.create_ticket(
-            session,
-            id=ticket_id,
-            customer_id=customer_id,
-            conversation_id=conversation_id,
-            order_id=ticket_data["order_id"] or None,
-            status="queued",
+        ticket = create_ticket_service(
+            session, customer_id=customer_id, conversation_id=conversation_id,
+            order_id=ticket_data["order_id"] or None, ticket_id=ticket_id, draft=ticket_data,
         )
-        record.summary += (
-            f" | Category: {ticket_data['category']}"
-            f" | Description: {ticket_data['description']}"
-            f" | Preferred contact channel: {ticket_data['contact_channel']}"
-        )
-        session.flush()
-        return {"ticket_id": record.id, "status": record.status}
+        return {"ticket_id": ticket.id, "status": ticket.status}
 
     if db is not None:
         return _save(db)
-
     with session_factory() as session:
         try:
             result = _save(session)
