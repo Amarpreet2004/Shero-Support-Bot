@@ -1,45 +1,45 @@
-# Streamlit frontend
+# Shero Support Bot Frontend
 
-This is the Streamlit web UI for **Shero Support Bot**. It communicates with the FastAPI backend over HTTP using `API_URL` (default `http://127.0.0.1:8000`) and maintains no local database.
+Streamlit web UI for **Shero Support Bot**. It communicates exclusively with the FastAPI backend over HTTP/NDJSON using `API_URL` (default `http://127.0.0.1:8000`) and maintains no local database. For module layout and integration details, see [ARCHITECTURE.md](./ARCHITECTURE.md).
 
-## Status
+## Overview
 
-- **Customer portal (`/customer`)**: Login with persistent refresh cookies, multi-turn support chat (`/chat`, `/conversations`, `/conversations/{id}/messages`, `DELETE /conversations/{id}`), FAQ source ID expanders, ticket escalation, and ticket tracking (`/tickets`).
-- **Reviewer (`/reviewer`) & Admin (`/admin`) portals**: Login and dashboard placeholders wired; queue views are next.
-- **Chat transport**: Uses backend NDJSON streaming for chat progress and completed responses.
+- **Customer portal (`/customer`)**: Login with persistent encrypted refresh cookies, multi-turn support chat (NDJSON streaming, FAQ source ID expanders, ticket escalation), and ticket tracking.
+- **Reviewer portal (`/reviewer`)**: Login and **My Tickets** queue to inspect conversations, save drafts, and publish final decisions and replies.
+- **Admin portal (`/admin`)**: Login and workspace views for **Tickets** (inspect, assign/reassign, audit), **Reviewers** (workload), **Re-ingestion** (upload FAQ CSV or re-ingest configured `faq.csv`), and **Evaluation** (run offline/live/expanded RAG evaluations and inspect saved reports).
 
-## Setup
+## Prerequisites
 
-From the repository root, install dependencies with `uv` (or your Python environment):
+- Python `3.11+` and [`uv`](https://docs.astral.sh/uv/) (managed from the [root project](../pyproject.toml))
+- The FastAPI backend running on `http://127.0.0.1:8000` (override via `API_URL` in the root `.env`)
+
+## Quick Start (from repo root)
 
 ```powershell
+# 1. Install dependencies (if not already done)
 uv sync
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-```
 
-Set `API_URL` in the root `.env` if the backend is not at `http://127.0.0.1:8000`. Set a stable `COOKIE_SECRET_KEY` to enable encrypted refresh-cookie persistence across reloads. Backend configuration and startup are in the [project README](../README.md).
-
-## Run
-
-Start the backend on port **8000** in a separate terminal from the repository root:
-
-```powershell
+# 2. Start the backend (in a separate terminal)
 uv run uvicorn shero_backend.api.main:app --app-dir App-Backend/src --host 127.0.0.1 --port 8000 --reload
-```
 
-Set `API_URL=http://127.0.0.1:8000` in the root `.env`. If you change the backend port, update `API_URL` to match and restart the services. Then run Streamlit on port **8124** in another terminal:
-
-```powershell
+# 3. Start the Streamlit UI
 uv run streamlit run App-Frontend/src/shero_frontend/app.py --server.port 8124
 ```
 
-Open `http://localhost:8124` for the customer portal. Open `http://localhost:8124/admin` or `http://localhost:8124/reviewer` directly for those login pages; navigation is hidden and their dashboards are placeholders. Press `Ctrl+C` to stop Streamlit.
+Set `API_URL` in the root `.env` if the backend runs on another host/port, and set a stable `COOKIE_SECRET_KEY` to enable encrypted refresh-cookie persistence across reloads.
 
-## Tests & Lint
+## Using the UI
+
+- **Customer**: `http://localhost:8124` (or `/customer`) — **Chat**, **Tickets**, and **Recents** conversation list with hover delete.
+- **Reviewer**: `http://localhost:8124/reviewer` — **My Tickets** queue and reply publisher.
+- **Admin**: `http://localhost:8124/admin` — **Tickets**, **Reviewers**, **Re-ingestion**, and **Evaluation** views.
+
+## Tests & Lint (from repo root)
 
 ```powershell
-uv run pytest App-Frontend/tests/
-uv run ruff check App-Frontend/src/
+uv run pytest App-Frontend/tests
+uv run ruff check App-Frontend/src App-Frontend/tests
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the module layout and backend integration details.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for the module layout and backend integration details.
