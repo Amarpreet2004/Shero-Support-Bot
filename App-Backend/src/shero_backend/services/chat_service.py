@@ -16,7 +16,8 @@ from shero_backend.services.conversation_service import (
     start_conversation,
 )
 from shero_backend.services.intents import valid_intent
-from shero_backend.services.order_requests import asks_for_unidentified_order
+from shero_backend.services.order_requests import asks_for_unidentified_order, positional_order_request
+from shero_backend.services.order_service import get_customer_order_by_position
 from shero_backend.services.safety import needs_handoff, redact
 
 
@@ -30,6 +31,20 @@ def _get_chat_graph():
 
 def get_history(db: Session, customer_id: str, conversation_id: str):
     return get_messages(db, customer_id, conversation_id)
+
+
+def _positional_order_reply(db: Session, customer_id: str, direction: str, position: int) -> dict:
+    """Return only the requested customer-owned order, or a clear missing-position message."""
+    order = get_customer_order_by_position(db, customer_id, position, oldest=direction == "oldest")
+    if order is None:
+        return {"reply": f"I couldn't find an order at position {position} in your order history.",
+                "intent": "order_status", "outcome": "pending"}
+    return {
+        "reply": (f"Order number: {order.order_id}\nProduct name: {order.product_name}\n"
+                  f"Status: {order.order_status}\nOrdered date: {order.order_date}\n"
+                  f"Estimated delivery: {order.estimated_delivery_date or 'unavailable'}"),
+        "intent": "order_status", "outcome": "answered",
+    }
 
 
 def handle_message_stream(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
@@ -68,9 +83,12 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     fallback_data = None
     ticket_confirmation = False
     suggested_order_id = None
+    position = positional_order_request(message)
     try:
         updates = ([{"safety_handoff": {"reply": "This issue needs human review. Would you like human support?", "intent": "human_handoff", "outcome": "handoff_offered"}}]
                    if needs_handoff(message, history) else
+                   [{"positional_order": _positional_order_reply(db, customer_id, *position)}]
+                   if position and not saved_state.get("pending_ticket") and not saved_state.get("chat_closed") else
                    [{"order_id_required": {"reply": "Please provide your order ID so I can check it.", "intent": "order_status", "outcome": "pending"}}]
                    if not saved_state.get("pending_ticket") and not saved_state.get("chat_closed") and asks_for_unidentified_order(message) else (graph or _get_chat_graph()).stream(
             {

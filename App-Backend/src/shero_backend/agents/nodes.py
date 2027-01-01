@@ -6,7 +6,7 @@ from uuid import uuid4
 from langgraph.types import interrupt
 
 from shero_backend.agents.llm import format_with_llm
-from shero_backend.agents.prompts import FAQ_MISS_FALLBACK, FAQ_MISS_PROMPT
+from shero_backend.agents.prompts import FAQ_MISS_FALLBACK, FAQ_MISS_PROMPT, OUT_OF_SCOPE_REPLY
 from shero_backend.agents.supervisor import supervisor_node
 from shero_backend.repositories.database import SessionLocal
 from shero_backend.tools.create_ticket import create_ticket, prepare_ticket
@@ -81,6 +81,8 @@ def _format_result(state):
             return {"reply": FAQ_MISS_FALLBACK, "failures": state.get("failures", 0) + 1, "outcome": "fallback"}
         if intent == "greeting":
             return {"reply": "Hello! How can I help you today?", "outcome": "answered"}
+        if intent == "unsupported":
+            return {"reply": OUT_OF_SCOPE_REPLY, "outcome": "answered"}
         if intent == "order_status":
             return {"reply": "Please provide your order ID so I can check it.", "outcome": "pending"}
         if intent in {"complaint", "human_handoff"}:
