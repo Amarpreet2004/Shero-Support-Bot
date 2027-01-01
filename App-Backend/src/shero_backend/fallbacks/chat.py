@@ -10,7 +10,6 @@ from shero_backend.fallbacks.preprocess import preprocess
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
 from shero_backend.repositories import conversations
 from shero_backend.services.order_service import get_customer_order, list_customer_orders
-from shero_backend.services.order_requests import requests_order_list
 
 ORDER_ID = re.compile(r"\bORD[- ]?(\d+)\b", re.IGNORECASE)
 ORDER_FIELDS = (
@@ -18,6 +17,16 @@ ORDER_FIELDS = (
     "order_total", "order_status", "dispatched_date",
     "estimated_delivery_date", "delivered_date",
 )
+
+
+def requests_order_list(message: str) -> bool:
+    """Recognize explicit list requests when the model is unavailable."""
+    text = message.lower()
+    if re.search(r"\b(?:do not|don't|dont|never)\s+(?:show|list|display)\b", text):
+        return False
+    return bool(re.search(r"\b(?:list|show|display|view|see|give|find)\b.{0,45}\b(?:orders|purchases)\b", text)
+                or re.search(r"\b(?:order|purchase)\s+(?:history|list)\b", text)
+                or re.search(r"\b(?:all|past|previous)\s+(?:my\s+)?(?:orders|purchases)\b", text))
 
 
 @lru_cache(maxsize=1)
@@ -76,7 +85,9 @@ def conversation_history(db, customer_id: str, conversation_id: str) -> str:
 
 def reply(db, customer_id: str, message: str) -> dict:
     """Answer from dictionaries, owned orders, or TF-IDF without calling an LLM."""
-    intent = "orders" if requests_order_list(message) else classify_intent(message)
+    intent = classify_intent(message)
+    if intent not in {"human_escalation", "draft_ticket"} and requests_order_list(message):
+        intent = "orders"
     result = {"answer": "", "sources": [], "fallback": {"mode": "fallback", "intent": intent}}
     if intent == "greetings":
         result["answer"] = "Hello, how can I help you?"

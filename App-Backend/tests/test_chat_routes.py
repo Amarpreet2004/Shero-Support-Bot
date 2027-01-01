@@ -51,6 +51,8 @@ def test_chat_history_and_ownership(tmp_path, monkeypatch):
             }}
 
     monkeypatch.setattr(chat_service, "_get_chat_graph", lambda: FakeGraph())
+    from shero_backend.agents import llm
+    monkeypatch.setattr(llm, "get_llm", lambda: (_ for _ in ()).throw(RuntimeError("offline")))
     engine = make_engine(tmp_path / "chat.db")
     init_db(engine)
     assert {"/chat", "/conversations", "/conversations/{conversation_id}/messages"}.issubset(app.openapi()["paths"])

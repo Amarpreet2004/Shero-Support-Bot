@@ -26,7 +26,6 @@ def test_supervisor_uses_multiple_tools_then_formats(monkeypatch):
     monkeypatch.setattr(supervisor, "get_llm", lambda: FakeLLM())
     monkeypatch.setattr(nodes, "search_faq", lambda query: {"found": True, "matches": [{"article_id": "FAQ-1", "answer": "Returns", "title": "Returns", "source": "faq", "similarity": 1.0}]})
     monkeypatch.setattr(nodes, "list_orders", lambda **kwargs: {"found": True, "orders": []})
-    monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages, **kwargs: "Combined answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     updates = list(chat.stream({"messages": [{"role": "user", "content": "Returns and orders?"}]},
                                config=graph.thread_config("multi"), stream_mode="updates"))
@@ -68,7 +67,6 @@ def test_tools_run_in_parallel_and_rejoin_once(monkeypatch):
     monkeypatch.setattr(supervisor, "get_llm", FakeLLM)
     monkeypatch.setattr(nodes, "lookup_order", lookup)
     monkeypatch.setattr(nodes, "search_faq", faq)
-    monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages, **kwargs: "Combined answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     updates = list(chat.stream({"messages": [{"role": "user", "content": "Check ORD-1 and ORD-2 and returns"}]},
                                config=graph.thread_config("parallel"), stream_mode="updates"))
@@ -100,7 +98,6 @@ def test_tool_is_not_repeated_after_a_result(monkeypatch):
     calls = []
     monkeypatch.setattr(supervisor, "get_llm", lambda: FakeLLM())
     monkeypatch.setattr(nodes, "search_faq", lambda query: calls.append(query) or {"found": False, "message": "Missing"})
-    monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages, **kwargs: "No approved answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     updates = list(chat.stream({"messages": [{"role": "user", "content": "Missing?"}]},
                                config=graph.thread_config("retry"), stream_mode="updates"))
@@ -126,7 +123,6 @@ def test_lookup_order_returns_to_supervisor(monkeypatch):
     monkeypatch.setattr(nodes, "lookup_order", lambda *args, **kwargs: {
         "found": True, "order_id": "ORD-1", "status": "shipped", "estimated_delivery_date": None,
     })
-    monkeypatch.setattr(nodes, "format_with_llm", lambda context, messages: context)
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     updates = list(chat.stream({"messages": [{"role": "user", "content": "Check ORD-1"}]},
                                config=graph.thread_config("lookup"), stream_mode="updates"))
@@ -237,7 +233,6 @@ def test_intent_is_not_reused_after_tool_follow_up_or_next_turn(monkeypatch):
 
     monkeypatch.setattr(supervisor, "get_llm", FakeLLM)
     monkeypatch.setattr(nodes, "search_faq", lambda query: {"found": False, "message": "Missing"})
-    monkeypatch.setattr(nodes, "format_with_llm", lambda *args, **kwargs: "No approved answer")
     chat = graph.build_chat_graph(MemorySaver(), start_review=lambda _: None)
     config = graph.thread_config("intent-reset")
     first = list(chat.stream({"messages": [{"role": "user", "content": "Returns?"}],
