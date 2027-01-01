@@ -31,8 +31,11 @@ def test_list_orders_is_customer_scoped_and_contains_details(monkeypatch):
     assert list_orders(customer_id="empty", session_factory=sessions) == {"found": True, "orders": []}
     result = list_orders(customer_id="one", session_factory=sessions)
     assert result["orders"] == [{
-        "order_id": "one", "product_name": "Mug",
-        "order_status": "shipped", "order_date": "2026-01-01",
+        "order_id": "one", "order_date": "2026-01-01",
+        "product_name": "Mug", "quantity": 2,
+        "unit_price": "10", "order_total": "20", "order_status": "shipped",
+        "dispatched_date": None, "estimated_delivery_date": "2026-01-05",
+        "delivered_date": None, "last_event": None,
     }]
     with pytest.raises(PermissionError):
         list_orders(customer_id="unknown", session_factory=sessions)
@@ -40,9 +43,12 @@ def test_list_orders_is_customer_scoped_and_contains_details(monkeypatch):
     monkeypatch.setattr(nodes, "_chat_session_factory", sessions)
     monkeypatch.setattr(nodes, "_allowed_orders", set())
     assert graph.list_orders_node({"customer_id": "one"})["tool_results"][0]["result"]["orders"] == []
-    assert graph.format_result({"tool_results": [{"name": "list_orders", "result": result}]})["reply"] == (
-        "Order number: one\nProduct name: Mug\nStatus: shipped\nOrdered date: 2026-01-01"
-    )
+    reply = graph.format_result({"tool_results": [{"name": "list_orders", "result": result}]})["reply"]
+    assert "Customer ID:" not in reply and "Product SKU:" not in reply
+    assert "Order number: one  \nOrdered date: 01-01-2026" in reply
+    assert "Quantity: 2" in reply
+    assert "Order total: 20" in reply
+    assert "Estimated delivery: 05-01-2026" in reply
     engine.dispose()
 
 

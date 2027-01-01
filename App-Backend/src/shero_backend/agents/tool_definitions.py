@@ -24,7 +24,7 @@ def search_faq(query: str, intent: Intent) -> dict:
 
 @tool
 def lookup_order(order_id: str, intent: Intent, config: RunnableConfig) -> dict:
-    """Check a specific order belonging to the signed-in customer."""
+    """Get all available details of a specific order belonging to the signed-in customer."""
     customer_id = config.get("configurable", {}).get("customer_id")
     return lookup_customer_order(order_id, customer_id=customer_id)
 
@@ -38,7 +38,7 @@ def list_orders(
     start: int | None = None,
     end: int | None = None,
 ) -> dict:
-    """List order numbers, product names, statuses and dates for the signed-in customer.
+    """List all available order details for the signed-in customer.
 
     Pass limit (e.g. 5 for 'last 5 orders') to return only the most recent orders,
     or set oldest=True with limit to return the earliest orders. For an inclusive

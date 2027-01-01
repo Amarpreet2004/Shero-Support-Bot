@@ -1,5 +1,6 @@
 """Nodes for the SHERO chat and human review graphs."""
 
+from datetime import date
 from uuid import uuid4
 
 from langgraph.types import interrupt
@@ -16,9 +17,16 @@ CONFIRM = {"yes", "confirm"}
 CANCEL = {"no", "cancel"}
 ORDER_LABELS = {
     "order_id": "Order number",
-    "product_name": "Product name",
-    "order_status": "Status",
     "order_date": "Ordered date",
+    "product_name": "Product name",
+    "quantity": "Quantity",
+    "unit_price": "Unit price",
+    "order_total": "Order total",
+    "order_status": "Status",
+    "dispatched_date": "Dispatched date",
+    "estimated_delivery_date": "Estimated delivery",
+    "delivered_date": "Delivered date",
+    "last_event": "Last event",
 }
 HANDOFF_REPLY = (
     "I can help prepare a request for human review. "
@@ -84,6 +92,17 @@ def list_orders_node(state):
     return save_tool_result(state, result)
 
 
+def _display_order_value(key, value):
+    if value is None:
+        return "unavailable"
+    if key in {"order_date", "dispatched_date", "estimated_delivery_date", "delivered_date"}:
+        try:
+            return date.fromisoformat(str(value)).strftime("%d-%m-%Y")
+        except ValueError:
+            pass
+    return value
+
+
 def _format_one_result(item):
     """Convert one tool result to text, without updating state."""
     name, result = item["name"], item["result"]
@@ -95,9 +114,10 @@ def _format_one_result(item):
         for order in result["orders"]:
             lines = []
             for key, label in ORDER_LABELS.items():
-                value = order[key] if order[key] is not None else "unavailable"
-                lines.append(f"{label}: {value}")
-            blocks.append("\n".join(lines))
+                if key in order:
+                    value = _display_order_value(key, order[key])
+                    lines.append(f"{label}: {value}")
+            blocks.append("  \n".join(lines))
         return "\n\n".join(blocks) or "You have no orders."
 
     if name == "search_faq":
@@ -108,10 +128,15 @@ def _format_one_result(item):
             for match in matches
         )
 
+    if "product_name" in result and "order_status" in result:
+        return "  \n".join(
+            f"{label}: {_display_order_value(key, result[key])}"
+            for key, label in ORDER_LABELS.items() if key in result
+        )
     status = result.get("status") or "unavailable"
-    date = result.get("estimated_delivery_date") or "unavailable"
+    delivery_date = _display_order_value("estimated_delivery_date", result.get("estimated_delivery_date"))
     event = result.get("last_event") or "unavailable"
-    return f"{result['order_id']}: {status}. Estimated delivery: {date}. Last event: {event}."
+    return f"{result['order_id']}: {status}. Estimated delivery: {delivery_date}. Last event: {event}."
 
 
 def _format_result(state):
