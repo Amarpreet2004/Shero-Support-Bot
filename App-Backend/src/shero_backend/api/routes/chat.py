@@ -16,7 +16,7 @@ from shero_backend.services.conversation_service import (
     list_conversations,
 )
 from shero_backend.services.intents import conversation_intent
-from shero_backend.services.conversation_summary import summarize_conversation
+from shero_backend.services.conversation_summary import generate_conversation_summary
 
 router = APIRouter(tags=["chat"])
 
@@ -142,7 +142,7 @@ def conversation_summary(conversation_id: str, auth: Annotated[AuthContext, Depe
     """Preview or download a masked summary of an owned conversation."""
     try:
         get_messages(db, auth.user.id, conversation_id)
-        summary = summarize_conversation(db, conversation_id, auth.user.id)
+        summary = generate_conversation_summary(db, conversation_id, auth.user.id)
     except LookupError:
         raise HTTPException(404, "Conversation not found") from None
     except ValueError as exc:

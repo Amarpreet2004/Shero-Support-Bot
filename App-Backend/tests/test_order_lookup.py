@@ -28,10 +28,13 @@ def test_lookup_requires_customer_and_only_returns_owned_orders():
     assert not lookup_order(" ", session_factory=sessions)["found"]
     assert not lookup_order("ORD-1", session_factory=sessions)["found"]
     assert not lookup_order("ORD-1", customer_id="customer-2", session_factory=sessions)["found"]
-    assert lookup_order(" ord-1 ", customer_id="customer-1", session_factory=sessions) == {
-        "found": True, "order_id": "ORD-1", "status": "shipped", "product": "Mug",
-        "estimated_delivery_date": "2026-01-05",
-        "last_event": None,
+    result = lookup_order(" ord-1 ", customer_id="customer-1", session_factory=sessions)
+    assert result == {
+        "found": True, "order_id": "ORD-1",
+        "order_date": "2026-01-01", "product_name": "Mug",
+        "quantity": 1, "unit_price": "10", "order_total": "10", "order_status": "shipped",
+        "dispatched_date": None, "estimated_delivery_date": "2026-01-05",
+        "delivered_date": None, "last_event": None, "status": "shipped", "product": "Mug",
     }
     with pytest.raises(PermissionError):
         lookup_order("ORD-1", customer_id="unknown", session_factory=sessions)

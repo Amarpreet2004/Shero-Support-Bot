@@ -14,6 +14,7 @@ def list_orders(db: Session) -> list[Order]:
 def list_customer_orders(db: Session, customer_id: str) -> list[Order]:
     return list(db.scalars(select(Order).where(Order.customer_id == customer_id).order_by(Order.order_id)))
 
+
 def save_order(db: Session, values: dict) -> Order:
     order = get_order(db, values["order_id"])
     if order is None:
