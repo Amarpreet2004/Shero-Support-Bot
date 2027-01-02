@@ -33,8 +33,9 @@ def _get_browser_timezone():
     if tz_str:
         try:
             return ZoneInfo(tz_str)
-        except ZoneInfoNotFoundError:
-            pass
+        except (ZoneInfoNotFoundError, NameError):
+            # Timezone data loading can fail on Windows. Keep displaying timestamps in UTC.
+            return timezone.utc
     return None
 
 

@@ -3,7 +3,10 @@
 from collections import Counter
 from typing import Literal, get_args
 
-Intent = Literal["faq", "order_status", "complaint", "human_handoff", "greeting", "unsupported", "unknown"]
+Intent = Literal[
+    "faq", "order_status", "complaint", "human_handoff", "greeting", "unsupported", "unknown",
+    "orders", "draft_ticket", "human_escalation", "greetings",
+]
 INTENTS = frozenset(get_args(Intent))
 
 
@@ -22,12 +25,12 @@ def conversation_intent(messages) -> str | None:
     labels = [message.intent for message in messages
               if message.sender == "customer" and message.intent in INTENTS
               and message.intent != "unknown"]
-    for priority in ("human_handoff", "complaint"):
+    for priority in ("human_handoff", "human_escalation", "complaint", "draft_ticket"):
         if priority in labels:
             return priority
-    substantive = [label for label in labels if label != "greeting"]
+    substantive = [label for label in labels if label not in {"greeting", "greetings"}]
     if not substantive:
-        return "greeting" if labels else None
+        return labels[-1] if labels else None
     counts = Counter(substantive)
     highest = max(counts.values())
     return next(label for label in reversed(substantive) if counts[label] == highest)

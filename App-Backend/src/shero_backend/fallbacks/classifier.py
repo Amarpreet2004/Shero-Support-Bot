@@ -2,7 +2,7 @@
 
 import re
 
-from shero_backend.fallbacks.dictionary import COMPLAINTS, GREETINGS
+from shero_backend.fallbacks.vocabulary import COMPLAINTS, GREETINGS
 
 ORDER_ID = re.compile(r"\bORD-?\d+\b", re.IGNORECASE)
 HUMAN = re.compile(r"\b(?:human|agent|representative|person|reviewer|ticket|support team)\b", re.IGNORECASE)

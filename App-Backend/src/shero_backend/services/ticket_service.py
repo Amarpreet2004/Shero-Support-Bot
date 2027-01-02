@@ -5,7 +5,8 @@ from typing import get_args
 
 from shero_backend.config.ids import new_ticket_id
 from shero_backend.models.ticket import TicketCategory
-from shero_backend.repositories import conversations, tickets, users
+from shero_backend.repositories import conversations, database as database_repository, tickets, users
+from shero_backend.fallbacks.chat import conversation_history
 from shero_backend.services.conversation_service import _validate_customer
 from shero_backend.services.conversation_summary import summarize_conversation
 from shero_backend.services.order_service import get_customer_order
@@ -97,5 +98,26 @@ def create_ticket(db: Session, *, customer_id: str, conversation_id: str,
     else:
         tickets.record_audit(db, record.id, customer_id, "assignment_unavailable",
                              {"reason": "no_active_reviewer"})
-    db.flush()
+    database_repository.flush(db)
     return record
+
+
+def submit_ticket(db: Session, *, customer_id: str, conversation_id: str,
+                  order_id: str | None = None, category: str | None = None,
+                  description: str | None = None):
+    """Validate a customer request, create its ticket, and commit it."""
+    try:
+        if (category is None) != (description is None):
+            raise ValueError("Provide both category and description")
+        draft = None
+        if category:
+            draft = {"category": category, "description": description,
+                     "summary": conversation_history(db, customer_id, conversation_id),
+                     "contact_channel": "chat", "full_history": True}
+        ticket = create_ticket(db, customer_id=customer_id, conversation_id=conversation_id,
+                               order_id=order_id, draft=draft)
+        database_repository.commit(db)
+        return ticket
+    except Exception:
+        database_repository.rollback(db)
+        raise

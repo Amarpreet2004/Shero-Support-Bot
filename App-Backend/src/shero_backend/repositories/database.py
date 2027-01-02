@@ -2,6 +2,7 @@
 from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session
 
 from shero_backend.config.settings import DATABASE_PATH
 
@@ -22,6 +23,26 @@ def make_engine(db_path=DATABASE_PATH):
 
 engine = make_engine()
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def commit(db: Session) -> None:
+    """Commit one completed service operation."""
+    db.commit()
+
+
+def rollback(db: Session) -> None:
+    """Discard a failed service operation."""
+    db.rollback()
+
+
+def flush(db: Session) -> None:
+    """Write pending rows within the current transaction."""
+    db.flush()
+
+
+def refresh(db: Session, record) -> None:
+    """Reload an updated record after an atomic database operation."""
+    db.refresh(record)
 
 
 def init_db(db_engine=engine):

@@ -13,7 +13,8 @@ from shero_backend.fallbacks.classifier import classify
 from shero_backend.rag.retrieval import keyword_retriever
 from shero_backend.repositories import conversations
 from shero_backend.repositories.database import init_db, make_engine
-from shero_backend.services import chat_service
+from shero_backend.config.genai import ModelUnavailable
+from shero_backend.services.ticket_service import submit_ticket
 from shero_backend.services.chat_service import handle_message
 from sqlalchemy.orm import Session
 
@@ -28,7 +29,7 @@ def offline(tmp_path, monkeypatch):
     monkeypatch.setattr(keyword_retriever, "CHROMA_DIR", tmp_path / "missing")
     monkeypatch.setattr("shero_backend.rag.retrieval.semantic_retriever.embed_texts",
                         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("offline requested embeddings")))
-    monkeypatch.setattr(supervisor, "get_llm", lambda: (_ for _ in ()).throw(ConnectionError("unavailable")))
+    monkeypatch.setattr(supervisor, "get_llm", lambda: (_ for _ in ()).throw(ModelUnavailable("unavailable")))
     with Session(engine) as db:
         db.add_all([
             User(id="alice", name="Alice", email="alice@example.com", password_hash="x", role="customer", is_active=True),
@@ -75,17 +76,6 @@ def test_faq_fallback_is_local_and_records_mode(offline):
     assert messages[0].intent == "faq" and '"mode": "offline"' in messages[1].thinking_json
 
 
-def test_forced_offline_never_invokes_graph(offline, monkeypatch):
-    db, _ = offline
-    monkeypatch.setattr(chat_service, "SUPPORT_MODE", "offline")
-    class ForbiddenGraph:
-        def stream(self, *args, **kwargs):
-            raise AssertionError("Offline mode must not invoke the LLM graph")
-    events = list(chat_service.handle_message_stream(db, "alice", "What is your return policy?", graph=ForbiddenGraph()))
-    assert events[-1]["event"] == "completed" and events[-1]["mode"] == "offline"
-    assert events[-1]["sources"][0]["id"] == "FAQ-1"
-
-
 def test_order_followup_survives_restart_and_enforces_ownership(offline):
     db, new_graph = offline
     first = send(db, new_graph(), "Where is my order?")
@@ -94,7 +84,8 @@ def test_order_followup_survives_restart_and_enforces_ownership(offline):
     denied = send(db, new_graph(), "ORD-0002", cid)
     assert "couldn't find" in denied["answer"] and "Secret" not in denied["answer"]
     answer = send(db, new_graph(), "ORD-0001", cid)
-    assert "shipped" in answer["answer"] and "Dispatched" in answer["answer"]
+    assert answer["fallback"]["orders"][0]["order_status"] == "shipped"
+    assert answer["fallback"]["orders"][0]["order_id"] == "ORD-0001"
 
 
 def test_auto_mode_retries_supervisor_after_an_independent_fallback(offline, monkeypatch):
@@ -115,55 +106,35 @@ def test_auto_mode_retries_supervisor_after_an_independent_fallback(offline, mon
 def test_order_list_and_unknown_faq(offline):
     db, new_graph = offline
     listing = send(db, new_graph(), "Show my orders")
-    assert "ORD-0001" in listing["answer"] and "ORD-0002" not in listing["answer"]
+    assert listing["fallback"]["order_list"] is True
+    assert [order["order_id"] for order in listing["fallback"]["orders"]] == ["ORD-0001"]
     missing = send(db, new_graph(), "How do I build a spaceship?")
-    assert "couldn't find an approved answer" in missing["answer"].lower()
+    assert "unable to process your request" in missing["answer"].lower()
+    assert not missing["sources"]
 
 
-def test_offline_ticket_requires_confirmation_and_persists_state(offline):
+def test_offline_ticket_requires_explicit_form_submission(offline):
     db, new_graph = offline
     first = send(db, new_graph(), "My item arrived damaged")
     cid = first["conversation_id"]
-    assert "contact channel" in first["answer"]
-    second = send(db, new_graph(), "chat", cid)
-    assert "yes to submit" in second["answer"]
+    assert first["fallback"]["ticket_details"] is True
     assert db.query(Ticket).count() == 0
-    third = send(db, new_graph(), "yes", cid)
-    assert "human review" in third["answer"] and db.query(Ticket).count() == 1
-    assert db.query(Ticket).one().customer_id == "alice"
 
+    send(db, new_graph(), "no", cid)
+    assert db.query(Ticket).count() == 0
 
-def test_offline_ticket_cancellation_does_not_create_ticket(offline):
-    db, new_graph = offline
-    first = send(db, new_graph(), "I want a human agent")
-    cid = first["conversation_id"]
-    send(db, new_graph(), "The item is damaged", cid)
-    send(db, new_graph(), "email", cid)
-    response = send(db, new_graph(), "no", cid)
-    assert "cancelled" in response["answer"].lower() and db.query(Ticket).count() == 0
-
-
-def test_ticket_offer_and_safety_message_can_continue_offline(offline):
-    db, new_graph = offline
-    first = send(db, new_graph(), "What about a spaceship?")
-    cid = first["conversation_id"]
-    second = send(db, new_graph(), "yes", cid)
-    assert "describe the issue" in second["answer"]
-    third = send(db, new_graph(), "The product is unsafe", cid)
-    assert "human review" in third["answer"] and "contact channel" in third["answer"]
-    fourth = send(db, new_graph(), "chat", cid)
-    assert "yes to submit" in fourth["answer"]
+    ticket = submit_ticket(
+        db, customer_id="alice", conversation_id=cid, order_id="ORD-0001",
+        category="Product issue", description="My mug arrived with a broken handle",
+    )
+    assert db.query(Ticket).count() == 1
+    assert ticket.customer_id == "alice" and ticket.order_id == "ORD-0001"
+    assert "Customer: My item arrived damaged" in ticket.summary
 
 
 def test_customer_can_leave_pending_order_for_human_support(offline):
     db, new_graph = offline
     first = send(db, new_graph(), "Where is my order?")
     second = send(db, new_graph(), "I need a human agent", first["conversation_id"])
-    assert "describe the issue" in second["answer"]
-
-
-def test_issue_and_channel_in_one_message_prepare_confirmation(offline):
-    db, new_graph = offline
-    response = send(db, new_graph(), "My item is damaged, please contact me by chat")
-    assert "yes to submit" in response["answer"]
-    assert db.query(Ticket).count() == 0
+    assert second["fallback"]["intent"] == "human_escalation"
+    assert second["fallback"]["ticket_details"] is True

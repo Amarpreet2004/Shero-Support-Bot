@@ -2,9 +2,12 @@
 
 from datetime import datetime, timezone
 
+import json
+
 import pytest
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
+from fastapi.testclient import TestClient
 from shero_backend.api.main import app
 from shero_backend.api.routes.auth import (
     LoginRequest,
@@ -26,6 +29,53 @@ from shero_backend.api.routes.chat import (
 from shero_backend.repositories.database import init_db, make_engine
 from shero_backend.services import chat_service
 from sqlalchemy.orm import Session
+
+
+def test_authenticated_offline_stream_and_summary(tmp_path, monkeypatch):
+    """Exercise the merged routes through HTTP, including stored offline intent and summary download."""
+    from shero_backend.agents import llm
+    from shero_backend.api.routes import auth as auth_routes, chat as chat_routes
+    from shero_backend.config.genai import ModelUnavailable
+
+    class OfflineGraph:
+        def stream(self, *args, **kwargs):
+            raise ModelUnavailable("offline")
+
+    def unavailable_model():
+        raise ModelUnavailable("offline")
+
+    monkeypatch.setenv("JWT_SECRET_KEY", "test-secret-key-with-at-least-thirty-two-characters")
+    monkeypatch.setattr(chat_service, "_get_chat_graph", OfflineGraph)
+    monkeypatch.setattr(llm, "get_llm", unavailable_model)
+    engine = make_engine(tmp_path / "offline-http.db")
+    init_db(engine)
+    api = FastAPI()
+    api.include_router(auth_routes.router)
+    api.include_router(chat_routes.router)
+
+    def isolated_db():
+        with Session(engine) as db:
+            yield db
+
+    api.dependency_overrides[auth_routes.get_db] = isolated_db
+    credentials = {"user_name": "alice", "password": "secret123"}
+    try:
+        with TestClient(api) as client:
+            assert client.post("/auth/register", json={**credentials, "user_email": "alice@example.com"}).status_code == 201
+            login_response = client.post("/auth/login", json=credentials)
+            assert login_response.status_code == 200
+            headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+            response = client.post("/chat", json={"message": "Hello"}, headers=headers)
+            assert response.headers["content-type"].startswith("application/x-ndjson")
+            events = [json.loads(line) for line in response.iter_lines()]
+            assert events[-1]["event"] == "completed" and events[-1]["mode"] == "offline"
+            path = f"/conversations/{events[-1]['conversation_id']}"
+            assert client.get(f"{path}/intent", headers=headers).json()["intent"] == "greetings"
+            download = client.get(f"{path}/summary", params={"download": True}, headers=headers)
+            assert download.status_code == 200 and "Customer: Hello" in download.text
+            assert "attachment" in download.headers["content-disposition"]
+    finally:
+        engine.dispose()
 
 
 def test_review_is_owned_by_reviewer_api(monkeypatch):

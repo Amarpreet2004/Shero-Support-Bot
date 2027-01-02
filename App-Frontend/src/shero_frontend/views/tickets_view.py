@@ -2,6 +2,8 @@ from typing import Any
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import (
     create_ticket,
     get_customer_ticket,
@@ -19,7 +21,8 @@ from shero_frontend.helpers import (
 
 
 @st.dialog("Create Support Ticket")
-def _open_create_ticket_dialog(access_token: str) -> None:
+def _open_create_ticket_dialog() -> None:
+    access_token = current_access_token()
     conv_res = list_conversations(access_token=access_token)
     if not conv_res.get("ok"):
         render_api_error(conv_res, "Failed to load conversations")
@@ -70,8 +73,8 @@ def _open_create_ticket_dialog(access_token: str) -> None:
 
 
 @st.fragment
-def _render_ticket_detail(access_token: str, ticket_id: str) -> None:
-    response = get_customer_ticket(access_token=access_token, ticket_id=ticket_id)
+def _render_ticket_detail(ticket_id: str) -> None:
+    response = get_customer_ticket(access_token=current_access_token(), ticket_id=ticket_id)
     record_correlation_id(response)
     if not response.get("ok"):
         render_api_error(response, "Failed to load ticket details")
@@ -103,7 +106,7 @@ def _render_ticket_detail(access_token: str, ticket_id: str) -> None:
 
 @st.fragment
 def render_tickets_view() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     render_header_title("Track Tickets")
 
     header_col, action_col, refresh_col = st.columns([4, 1.5, 1])
@@ -111,7 +114,7 @@ def render_tickets_view() -> None:
         st.subheader("My Support Tickets")
     with action_col:
         if st.button("New Ticket", icon=":material/add:", type="primary", width="stretch"):
-            _open_create_ticket_dialog(access_token)
+            _open_create_ticket_dialog()
     with refresh_col:
         if st.button("Refresh", icon=":material/refresh:", width="stretch", key="refresh_tickets_btn"):
             st.rerun(scope="fragment")
@@ -164,4 +167,4 @@ def render_tickets_view() -> None:
     chosen_id = ticket_ids[selected_rows[0]]
     st.session_state["selected_ticket_id"] = chosen_id
     st.divider()
-    _render_ticket_detail(access_token, chosen_id)
+    _render_ticket_detail(chosen_id)

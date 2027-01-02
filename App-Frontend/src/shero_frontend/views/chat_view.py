@@ -3,6 +3,8 @@ from typing import Any
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import (
     create_ticket,
     get_conversation_messages,
@@ -230,7 +232,8 @@ def _render_chat_ticket_confirmation(access_token: str, message_id: str,
 
 
 @st.dialog("Escalate to Support Ticket")
-def _open_escalate_dialog(access_token: str, conversation_id: str) -> None:
+def _open_escalate_dialog(conversation_id: str) -> None:
+    access_token = current_access_token()
     st.caption(f"Conversation: `{conversation_id}`")
     with st.form("escalate_ticket_form"):
         order_id = _select_ticket_order(access_token, f"escalate_order_{conversation_id}")
@@ -372,7 +375,7 @@ def render_chat_view() -> None:
                     icon=":material/support_agent:",
                     key="escalate_chat_btn",
                 ):
-                    _open_escalate_dialog(access_token, conversation_id)
+                    _open_escalate_dialog(conversation_id)
         prompt = st.chat_input(placeholder_text, disabled=bool(pending_job))
         selected_order_id = None
         if ticket_action:
@@ -383,7 +386,7 @@ def render_chat_view() -> None:
         steps_lock = threading.Lock()
         future = get_chat_executor().submit(
             _run_streaming_chat_job,
-            access_token=access_token,
+            access_token=current_access_token(),
             message=prompt,
             conversation_id=conversation_id or None,
             steps=steps,

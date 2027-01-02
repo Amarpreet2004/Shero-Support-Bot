@@ -1,5 +1,7 @@
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import get_current_user, refresh_access_token
 from shero_frontend.auth_cookie import (
     clear_refresh_cookie,
@@ -62,7 +64,7 @@ def _restore_session_from_cookie(expected_portal: str) -> bool:
 
     access_token = str(refresh_res.get("access_token", ""))
     new_refresh = str(refresh_res.get("refresh_token", ""))
-    if not access_token:
+    if not access_token or not new_refresh:
         clear_refresh_cookie()
         return False
 
@@ -113,6 +115,7 @@ def _render_portal_page(portal: str) -> None:
     ):
         render_login_view(portal=portal)
         return
+    current_access_token()
     render_sidebar()
     if portal == "customer":
         active_view = str(st.session_state.get("active_view", "chat"))

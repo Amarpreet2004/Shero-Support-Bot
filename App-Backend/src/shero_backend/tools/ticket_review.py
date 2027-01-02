@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from shero_backend.models.ticket import Ticket
 from shero_backend.repositories import tickets as ticket_repo
 from shero_backend.repositories.database import SessionLocal
+from shero_backend.repositories import database as database_repository
 
 
 def _public_ticket(record: Ticket) -> dict:
@@ -90,8 +91,8 @@ def save_review(
     with session_factory() as session:
         try:
             result = _apply(session)
-            session.commit()
+            database_repository.commit(session)
             return result
         except Exception:
-            session.rollback()
+            database_repository.rollback(session)
             raise

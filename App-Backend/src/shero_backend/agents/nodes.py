@@ -49,7 +49,7 @@ _start_review = None
 def _order_allowed(order_id):
     return _allowed_orders is None or not order_id or order_id in _allowed_orders
 
- 
+
 def save_tool_result(state, result):
     name = (state.get("tool_call") or {}).get("name")
     return {"tool_results": [{"name": name, "result": result}]}
@@ -84,7 +84,7 @@ def list_orders_node(state):
         oldest=oldest is True,
         **{key: args[key] for key in ("start", "end") if key in args},
     )
-    
+
     if result["found"] and _allowed_orders is not None:
         result["orders"] = [
             order for order in result["orders"] if order["order_id"] in _allowed_orders

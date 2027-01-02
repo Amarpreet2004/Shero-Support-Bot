@@ -3,6 +3,8 @@ import io
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import admin_reingest_faq, admin_upload_faq_csv
 from shero_frontend.helpers import record_correlation_id, render_api_error, render_header_title
 
@@ -22,7 +24,7 @@ def _preview_csv(csv_text: str) -> tuple[int, list[dict[str, str]]]:
 
 @st.fragment
 def render_admin_reingest_view() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     render_header_title("FAQ Re-ingestion")
 
     st.subheader("Rebuild from Configured FAQ CSV")
