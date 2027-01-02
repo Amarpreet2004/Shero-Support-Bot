@@ -5,7 +5,8 @@ from uuid import uuid4
 
 from shero_backend.agents.nodes import _format_result, ticket_answer
 from shero_backend.config.settings import KEYWORD_THRESHOLD, TOP_K
-from shero_backend.fallbacks.dictionary import COMPLAINTS
+from shero_backend.fallbacks.vocabulary import COMPLAINTS
+from shero_backend.fallbacks.greetings import greeting_reply
 from shero_backend.fallbacks.classifier import LIST, ORDER_ID, classify
 from shero_backend.rag.retrieval.keyword_retriever import keyword_search
 from shero_backend.services.order_service import (
@@ -118,7 +119,7 @@ def handle_turn(db, customer_id, conversation_id, message, history, saved_state,
         return _reply("Please briefly describe the issue so I can prepare a ticket.", intent,
                       state={"stage": "issue"})
     if intent == "greeting":
-        return _reply("Hello! How can I help you today?", intent, outcome="answered")
+        return _reply(greeting_reply(), intent, outcome="answered")
 
     try:
         matches = [m for m in keyword_search(message, TOP_K)

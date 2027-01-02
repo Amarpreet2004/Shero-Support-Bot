@@ -2,6 +2,8 @@ from typing import Any
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import (
     reviewer_get_ticket,
     reviewer_list_tickets,
@@ -201,7 +203,7 @@ def _render_ticket_detail(access_token: str, ticket_id: str) -> None:
 
 @st.fragment
 def render_reviewer_tickets_view() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     render_header_title("My Assigned Tickets")
 
     all_tickets_res = reviewer_list_tickets(

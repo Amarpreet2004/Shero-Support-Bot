@@ -8,14 +8,27 @@ import os
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
+from shero_backend.config import settings  # Load the project .env file.
+
 ISSUER = "shero-backend"
 AUDIENCE = "shero-api"
-ACCESS_LIFETIME = timedelta(hours=6)
-REFRESH_LIFETIME = timedelta(days=7)
 
 
 class InvalidToken(ValueError):
     """A token failed validation."""
+
+
+def token_lifetime(token_type: str) -> timedelta:
+    """Read the configured lifetime when issuing a token or session."""
+    if token_type == "access":
+        lifetime = timedelta(minutes=int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "360")))
+    elif token_type == "refresh":
+        lifetime = timedelta(days=int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")))
+    else:
+        raise ValueError("Invalid token type")
+    if lifetime <= timedelta(0):
+        raise ValueError("Token lifetime must be positive")
+    return lifetime
 
 
 def _secret() -> bytes:
@@ -46,7 +59,7 @@ def create_token(user, session_id: str, token_type: str, now: datetime | None = 
     if token_type not in {"access", "refresh"}:
         raise ValueError("Invalid token type")
     now = now or datetime.now(UTC)
-    lifetime = ACCESS_LIFETIME if token_type == "access" else REFRESH_LIFETIME
+    lifetime = token_lifetime(token_type)
     payload = {
         "iss": ISSUER, "sub": user.id, "aud": AUDIENCE,
         "exp": int((now + lifetime).timestamp()), "nbf": int(now.timestamp()),

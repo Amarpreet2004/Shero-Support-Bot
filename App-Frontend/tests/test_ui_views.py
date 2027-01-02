@@ -1,3 +1,10 @@
+from datetime import timezone
+from types import SimpleNamespace
+from zoneinfo import ZoneInfoNotFoundError
+
+import pytest
+
+from shero_frontend import helpers
 from shero_frontend.helpers import format_label, format_timestamp, status_badge_style
 from shero_frontend.views.login_view import _save_auth_session
 
@@ -51,11 +58,27 @@ def test_chat_ticket_confirmation_uses_order_dropdown(monkeypatch):
     assert chat_view._render_chat_ticket_confirmation("token", "message-1") == ("yes", "ORD-0001")
 
 
-def test_format_label_and_timestamp():
+def test_format_label_and_timestamp(monkeypatch):
+    monkeypatch.setattr(helpers, "st", SimpleNamespace(context=SimpleNamespace(locale="en-GB", timezone="UTC")))
+    monkeypatch.setattr(helpers, "ZoneInfo", lambda name: timezone.utc)
     assert format_label("under_review") == "Under review"
     assert format_label("") == "Unknown"
-    assert format_timestamp("2026-01-15T10:30:00Z") == "2026-01-15 10:30 UTC"
+    assert format_timestamp("2026-01-15T10:30:00Z") == "10:30 15-01-2026 UTC"
     assert format_timestamp("") == "Unknown"
+
+
+@pytest.mark.parametrize("error", [NameError("name 'sys' is not defined"), ZoneInfoNotFoundError("missing")])
+def test_ticket_timestamp_uses_utc_if_browser_timezone_fails(monkeypatch, error):
+    """Keep ticket timestamps visible when Python cannot load the browser timezone."""
+    monkeypatch.setattr(helpers, "st", SimpleNamespace(
+        context=SimpleNamespace(locale="en-GB", timezone="Asia/Kolkata"),
+    ))
+
+    def broken_timezone(name):
+        raise error
+
+    monkeypatch.setattr(helpers, "ZoneInfo", broken_timezone)
+    assert format_timestamp("2026-01-15T16:00:00+05:30") == "10:30 15-01-2026 UTC"
 
 
 def test_status_badge_style():
@@ -83,8 +106,8 @@ def test_save_auth_session_sets_portal_view(monkeypatch):
 
     _save_auth_session("admin", "tok-a", "ref-a", {"user_name": "admin"})
     assert fake_state["portal"] == "admin"
-    assert fake_state["active_view"] == "admin"
+    assert fake_state["active_view"] == "admin_tickets"
 
     _save_auth_session("reviewer", "tok-r", "ref-r", {"user_name": "rev"})
     assert fake_state["portal"] == "reviewer"
-    assert fake_state["active_view"] == "reviewer"
+    assert fake_state["active_view"] == "reviewer_tickets"

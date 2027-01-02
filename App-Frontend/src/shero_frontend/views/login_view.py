@@ -58,8 +58,8 @@ def _render_login_form(portal: str) -> None:
 
     access_token = str(login_res.get("access_token", ""))
     refresh_token = str(login_res.get("refresh_token", ""))
-    if not access_token:
-        st.error("Sign-in response did not include an access token.")
+    if not access_token or not refresh_token:
+        st.error("Sign-in response did not include both tokens.")
         return
 
     if portal == "admin":

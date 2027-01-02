@@ -11,6 +11,11 @@ def create_conversation(db: Session, customer_id: str, title: str | None = None)
 def get_conversation(db: Session, conversation_id: str, customer_id: str) -> Conversation | None:
     return db.scalar(select(Conversation).where(Conversation.id == conversation_id, Conversation.customer_id == customer_id))
 
+
+def get_any_conversation(db: Session, conversation_id: str) -> Conversation | None:
+    """Find a conversation for an authorized administrator."""
+    return db.get(Conversation, conversation_id)
+
 def list_conversations(db: Session, customer_id: str) -> list[Conversation]:
     tie_breaker = literal_column("conversations.rowid") if db.get_bind().dialect.name == "sqlite" else Conversation.id
     return list(db.scalars(select(Conversation).where(Conversation.customer_id == customer_id).order_by(Conversation.created_at.desc(), tie_breaker.desc())))

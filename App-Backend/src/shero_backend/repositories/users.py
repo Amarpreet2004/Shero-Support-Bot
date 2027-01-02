@@ -1,11 +1,26 @@
 from datetime import datetime
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
-from shero_backend.models.user import User, UserSession
+from shero_backend.models.user import BlacklistedToken, User, UserSession
 
 def get_user(db: Session, user_id: str) -> User | None:
     """Find a user by ID."""
     return db.get(User, user_id)
+
+
+def get_session(db: Session, session_id: str) -> UserSession | None:
+    """Find a stored refresh session by ID."""
+    return db.get(UserSession, session_id)
+
+
+def is_blacklisted(db: Session, token: str) -> bool:
+    """Check whether an access token was revoked."""
+    return db.get(BlacklistedToken, token) is not None
+
+
+def blacklist_token(db: Session, token: str, expires_at: datetime) -> None:
+    """Record an access token until its expiry."""
+    db.add(BlacklistedToken(token=token, expires_at=expires_at))
 
 def get_user_by_email(db: Session, email: str) -> User | None:
     """Find a user by normalized email address."""
@@ -39,6 +54,13 @@ def revoke_session(db: Session, session: UserSession, now: datetime) -> None:
     """Mark a session revoked at logout."""
     session.revoked_at = now
     db.flush()
+
+
+def revoke_user_sessions(db: Session, user_id: str, now: datetime) -> None:
+    """Revoke active sessions after an administrator changes credentials."""
+    db.execute(update(UserSession).where(
+        UserSession.user_id == user_id, UserSession.revoked_at.is_(None),
+    ).values(revoked_at=now))
 
 
 def save_user(db: Session, user_id: str, name: str, email: str, password_hash: str,

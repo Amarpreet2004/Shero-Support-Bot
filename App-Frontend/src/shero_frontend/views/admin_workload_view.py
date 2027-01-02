@@ -2,6 +2,8 @@ from typing import Any
 
 import streamlit as st
 
+from shero_frontend.auth_session import current_access_token
+
 from shero_frontend.api_client import admin_list_reviewers, admin_list_tickets
 from shero_frontend.helpers import record_correlation_id, render_api_error, render_header_title
 from shero_frontend.views.admin_tickets_view import _compute_reviewer_workload
@@ -9,7 +11,7 @@ from shero_frontend.views.admin_tickets_view import _compute_reviewer_workload
 
 @st.fragment
 def render_admin_workload_view() -> None:
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     render_header_title("Reviewers")
 
     reviewers_res = admin_list_reviewers(access_token=access_token)

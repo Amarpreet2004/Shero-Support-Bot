@@ -1,11 +1,11 @@
 """Customer-scoped conversation operations."""
 from sqlalchemy.orm import Session
 from shero_backend.models.user import User
-from shero_backend.repositories import conversations
+from shero_backend.repositories import conversations, database as database_repository, users
 
 
 def _validate_customer(db: Session, customer_id: str) -> User:
-    user = db.get(User, customer_id)
+    user = users.get_user(db, customer_id)
     if not user or not user.is_active or user.role not in {"user", "customer"}:
         raise PermissionError("Active user required")
     return user
@@ -37,7 +37,9 @@ def get_messages(db: Session, customer_id: str, conversation_id: str):
 
 
 def delete_conversation(db: Session, customer_id: str, conversation_id: str):
+    """Delete an owned conversation and commit the change."""
     _validate_customer(db, customer_id)
     deleted = conversations.delete_conversation(db, conversation_id, customer_id)
     if not deleted:
         raise LookupError("Conversation not found")
+    database_repository.commit(db)

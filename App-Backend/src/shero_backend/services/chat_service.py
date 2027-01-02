@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from shero_backend.agents.graph import build_chat_graph, build_review_graph, thread_config
 from shero_backend.config.genai import ModelUnavailable
 from shero_backend.repositories import conversations
+from shero_backend.repositories import database as database_repository
 from shero_backend.services.conversation_service import (
     _validate_customer,
     create_title,
@@ -34,6 +35,17 @@ def get_history(db: Session, customer_id: str, conversation_id: str):
 def handle_message_stream(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
                           *, graph=None, order_id: str | None = None):
     """Stream LangGraph node updates as event dicts and yield the final reply."""
+    try:
+        yield from _handle_message_stream(db, customer_id, message, conversation_id,
+                                          graph=graph, order_id=order_id)
+    except Exception:
+        database_repository.rollback(db)
+        raise
+
+
+def _handle_message_stream(db: Session, customer_id: str, message: str, conversation_id: str | None = None,
+                           *, graph=None, order_id: str | None = None):
+    """Build one chat response before the repository commits it."""
     _validate_customer(db, customer_id)
     message = message.strip()
     if not message:
@@ -99,7 +111,7 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
     except ModelUnavailable:
         from shero_backend.fallbacks.chat import reply as fallback_reply
         fallback_result = fallback_reply(db, customer_id, message)
-        result = {"reply": fallback_result["answer"]}
+        result = {"reply": fallback_result["answer"], "intent": fallback_result["fallback"]["intent"]}
         tool_results = []
         fallback_data = fallback_result["fallback"]
         steps.append({"label": "Model-free support", "detail": ""})
@@ -137,6 +149,7 @@ def handle_message_stream(db: Session, customer_id: str, message: str, conversat
                               thinking_json=thinking_json,
                               outcome=result.get("outcome") or ("escalated" if result.get("chat_closed") else "pending"),
                               response_seconds=time.monotonic() - started_at)
+    database_repository.commit(db)
     yield {"event": "completed", "conversation_id": conversation.id, "answer": answer,
            "sources": sources, "fallback": fallback_data, "mode": "offline" if fallback_data is not None else "supervisor"}
 

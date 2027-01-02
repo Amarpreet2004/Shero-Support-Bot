@@ -1,13 +1,14 @@
 ﻿import streamlit as st
 
 from shero_frontend.api_client import admin_evaluation_reports, admin_run_evaluation
+from shero_frontend.auth_session import current_access_token
 from shero_frontend.helpers import render_header_title
 
 
 @st.fragment
 def render_admin_eval_view() -> None:
     render_header_title("RAG Evaluation")
-    access_token = str(st.session_state.get("access_token", ""))
+    access_token = current_access_token()
     kind = st.selectbox("Evaluation", ["offline", "live", "expanded"],
                         format_func=lambda value: {"offline": "Offline TF-IDF baseline", "live": "Live RAG evaluation", "expanded": "Expanded FAQ evaluation"}[value])
     st.caption("Live and expanded evaluations call Gemini, may incur costs, and can take several minutes. Expanded evaluation builds a temporary index.")
